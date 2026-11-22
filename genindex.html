@@ -30,7 +30,7 @@
 
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
   
   <!-- So that users can add custom icons -->
   <script defer src="_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
@@ -43,7 +43,7 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="_static/copybutton.js?v=f281be69"></script>
-    <script src="_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'genindex';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
     <link rel="author" title="About these documents" href="about.html" />
@@ -415,6 +415,8 @@
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/losalamos.project.html#losalamos.project.Project.add_document">add_document() (losalamos.project.Project method)</a>
 </li>
+      <li><a href="generated/losalamos.project.html#losalamos.project.Project.add_figure">add_figure() (losalamos.project.Project method)</a>
+</li>
       <li><a href="generated/losalamos.project.html#losalamos.project.Project.add_inflow_transfer">add_inflow_transfer() (losalamos.project.Project method)</a>
 </li>
       <li><a href="generated/losalamos.project.html#losalamos.project.Project.add_invoice">add_invoice() (losalamos.project.Project method)</a>
@@ -485,21 +487,27 @@
         <li><a href="generated/losalamos.notes.html#losalamos.notes.NoteCollTransfer.BASE_OBJECT">(losalamos.notes.NoteCollTransfer attribute)</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/losalamos.documents.html#losalamos.documents.Document.BASE_TEMPLATE">BASE_TEMPLATE (losalamos.documents.Document attribute)</a>
 
       <ul>
         <li><a href="generated/losalamos.documents.html#losalamos.documents.DocumentTeX.BASE_TEMPLATE">(losalamos.documents.DocumentTeX attribute)</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/losalamos.root.html#losalamos.root.MbaE.boot">boot() (losalamos.root.MbaE method)</a>
 </li>
       <li><a href="generated/losalamos.budget.html#losalamos.budget.Budget">Budget (class in losalamos.budget)</a>
 </li>
       <li><a href="generated/losalamos.budget.html#losalamos.budget.Budget.build">build() (losalamos.budget.Budget method)</a>
+
+      <ul>
+        <li><a href="generated/losalamos.figures.html#losalamos.figures.FigureSVG.build">(losalamos.figures.FigureSVG method)</a>
 </li>
+      </ul></li>
       <li><a href="generated/losalamos.tools.build_budget.html#losalamos.tools.build_budget.build_budget">build_budget() (in module losalamos.tools.build_budget)</a>
+</li>
+      <li><a href="generated/losalamos.project.html#losalamos.project.Project.build_figure">build_figure() (losalamos.project.Project method)</a>
 </li>
       <li><a href="generated/losalamos.project.html#losalamos.project.Project.build_invoice">build_invoice() (losalamos.project.Project method)</a>
 </li>
@@ -695,16 +703,24 @@
 </li>
       <li><a href="generated/losalamos.notes.html#losalamos.notes.NoteDataset.get_dataset_folder">get_dataset_folder() (losalamos.notes.NoteDataset method)</a>
 </li>
+      <li><a href="generated/losalamos.project.html#losalamos.project.Project.get_figure_template_default">get_figure_template_default() (losalamos.project.Project method)</a>
+</li>
+      <li><a href="generated/losalamos.project.html#losalamos.project.Project.get_figure_templates">get_figure_templates() (losalamos.project.Project method)</a>
+</li>
+      <li><a href="generated/losalamos.project.html#losalamos.project.Project.get_figures">get_figures() (losalamos.project.Project method)</a>
+</li>
       <li><a href="generated/losalamos.root.html#losalamos.root.FileSys.get_file_size_mb">get_file_size_mb() (losalamos.root.FileSys static method)</a>
+</li>
+      <li><a href="generated/losalamos.figures.html#losalamos.figures.FigureSVG.get_frames">get_frames() (losalamos.figures.FigureSVG method)</a>
 </li>
       <li><a href="generated/losalamos.ingestion.html#losalamos.ingestion.Ingester.get_incoming_files">get_incoming_files() (losalamos.ingestion.Ingester method)</a>
 </li>
       <li><a href="generated/losalamos.project.html#losalamos.project.Project.get_latest_transfer">get_latest_transfer() (losalamos.project.Project method)</a>
 </li>
-      <li><a href="generated/losalamos.figures.html#losalamos.figures.FigureSVG.get_layer_elements">get_layer_elements() (losalamos.figures.FigureSVG method)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="generated/losalamos.figures.html#losalamos.figures.FigureSVG.get_layer_elements">get_layer_elements() (losalamos.figures.FigureSVG method)</a>
+</li>
       <li><a href="generated/losalamos.figures.html#losalamos.figures.FigureSVG.get_layers">get_layers() (losalamos.figures.FigureSVG method)</a>
 </li>
       <li><a href="generated/losalamos.figures.html#losalamos.figures.FigureSVG.get_layers_labels">get_layers_labels() (losalamos.figures.FigureSVG method)</a>
@@ -722,6 +738,10 @@
 </li>
       </ul></li>
       <li><a href="generated/losalamos.root.html#losalamos.root.MbaE.get_metadata_df">get_metadata_df() (losalamos.root.MbaE method)</a>
+</li>
+      <li><a href="generated/losalamos.figures.html#losalamos.figures.FigureSVG.get_output_file">get_output_file() (losalamos.figures.FigureSVG static method)</a>
+</li>
+      <li><a href="generated/losalamos.figures.html#losalamos.figures.FigureSVG.get_params_file">get_params_file() (losalamos.figures.FigureSVG method)</a>
 </li>
       <li><a href="generated/losalamos.figures.html#losalamos.figures.FigureSVG.get_property">get_property() (losalamos.figures.FigureSVG method)</a>
 </li>
@@ -772,6 +792,8 @@
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/losalamos.references.html#losalamos.references.RefArticle.harmonize_issue">harmonize_issue() (losalamos.references.RefArticle method)</a>
+</li>
+      <li><a href="generated/losalamos.figures.html#losalamos.figures.FigureSVG.has_element">has_element() (losalamos.figures.FigureSVG method)</a>
 </li>
       <li><a href="generated/losalamos.figures.html#losalamos.figures.FigureSVG.hide_layer">hide_layer() (losalamos.figures.FigureSVG method)</a>
 </li>
@@ -1261,6 +1283,8 @@
 <h2 id="R">R</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="generated/losalamos.figures.html#losalamos.figures.FigureSVG.read_params">read_params() (losalamos.figures.FigureSVG method)</a>
+</li>
       <li><a href="generated/losalamos.documents.html#losalamos.documents.Receipt">Receipt (class in losalamos.documents)</a>
 </li>
       <li><a href="generated/losalamos.root.html#losalamos.root.RecordTable">RecordTable (class in losalamos.root)</a>
@@ -1322,6 +1346,8 @@
       <li><a href="generated/losalamos.notes.html#losalamos.notes.NoteBasic.reset_data_segment">reset_data_segment() (losalamos.notes.NoteBasic method)</a>
 </li>
       <li><a href="generated/losalamos.notes.html#losalamos.notes.NoteBasic.reset_data_tail">reset_data_tail() (losalamos.notes.NoteBasic method)</a>
+</li>
+      <li><a href="generated/losalamos.figures.html#losalamos.figures.FigureSVG.resolve_variants">resolve_variants() (losalamos.figures.FigureSVG static method)</a>
 </li>
       <li><a href="generated/losalamos.tools.manage_budget.html#losalamos.tools.manage_budget.run">run() (in module losalamos.tools.manage_budget)</a>
 
@@ -1605,6 +1631,8 @@
 <h2 id="V">V</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="generated/losalamos.figures.html#losalamos.figures.FigureSVG.validate_variant">validate_variant() (losalamos.figures.FigureSVG method)</a>
+</li>
       <li><a href="generated/losalamos.documents.html#losalamos.documents.Agreement.VARIANT_TEMPLATE">VARIANT_TEMPLATE (losalamos.documents.Agreement attribute)</a>
 
       <ul>
@@ -1644,6 +1672,10 @@
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/losalamos.notes.html#losalamos.notes.NoteTransfer.wiki_link">wiki_link() (losalamos.notes.NoteTransfer static method)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="generated/losalamos.figures.html#losalamos.figures.FigureSVG.write_params">write_params() (losalamos.figures.FigureSVG method)</a>
 </li>
   </ul></td>
 </tr></table>

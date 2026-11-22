@@ -31,7 +31,7 @@
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
@@ -44,7 +44,7 @@
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../_static/copybutton.js?v=f281be69"></script>
-    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'generated/losalamos.figures';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
     <link rel="author" title="About these documents" href="../about.html" />
@@ -452,6 +452,9 @@
 <p>SVG and raster figure handling for export pipelines.</p>
 <p>Provides classes for loading, manipulating, and exporting figures
 in SVG, PDF, PNG, and JPEG formats using Inkscape as the rendering backend.</p>
+<p>An SVG figure may carry a JSON sidecar (same stem, <code class="docutils literal notranslate"><span class="pre">.json</span></code>) describing
+how it is built: output format, crop area, and layer visibility, with one
+or more output variants. See <a class="reference internal" href="#losalamos.figures.FigureSVG.resolve_variants" title="losalamos.figures.FigureSVG.resolve_variants"><code class="xref py py-meth docutils literal notranslate"><span class="pre">FigureSVG.resolve_variants()</span></code></a>.</p>
 <p class="rubric">Classes</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
@@ -1281,6 +1284,211 @@ direct PDF export from Inkscape.</p>
 </div>
 </dd></dl>
 
+<dl class="py method">
+<dt class="sig sig-object py" id="losalamos.figures.FigureSVG.get_frames">
+<span class="sig-name descname"><span class="pre">get_frames</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">label</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'frames'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/losalamos/figures.html#FigureSVG.get_frames"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#losalamos.figures.FigureSVG.get_frames" title="Link to this definition">#</a></dt>
+<dd><p>Return the ids of the rectangles in the frames layer.</p>
+<p>Frames are the candidate crop areas of a drawing template.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>label</strong> (<em>str</em>) – Label of the frames layer. Default value = <code class="docutils literal notranslate"><span class="pre">frames</span></code></p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Rectangle ids in document order, or an empty list when the
+layer is absent.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>list[str]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="losalamos.figures.FigureSVG.has_element">
+<span class="sig-name descname"><span class="pre">has_element</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">element_id</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/losalamos/figures.html#FigureSVG.has_element"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#losalamos.figures.FigureSVG.has_element" title="Link to this definition">#</a></dt>
+<dd><p>Check whether an element with the given <code class="docutils literal notranslate"><span class="pre">id</span></code> exists in the document.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>element_id</strong> (<em>str</em>) – Element <code class="docutils literal notranslate"><span class="pre">id</span></code> to look for.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">True</span></code> when found.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>bool</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="losalamos.figures.FigureSVG.get_params_file">
+<span class="sig-name descname"><span class="pre">get_params_file</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/losalamos/figures.html#FigureSVG.get_params_file"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#losalamos.figures.FigureSVG.get_params_file" title="Link to this definition">#</a></dt>
+<dd><p>Return the path of the JSON sidecar next to the SVG source.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Sidecar path (same stem, <code class="docutils literal notranslate"><span class="pre">.json</span></code> suffix).</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><code class="xref py py-class docutils literal notranslate"><span class="pre">pathlib.Path</span></code></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="losalamos.figures.FigureSVG.read_params">
+<span class="sig-name descname"><span class="pre">read_params</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/losalamos/figures.html#FigureSVG.read_params"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#losalamos.figures.FigureSVG.read_params" title="Link to this definition">#</a></dt>
+<dd><p>Read the JSON sidecar of the figure.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Sidecar parameters.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>dict</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>FileNotFoundError</strong> – If the sidecar does not exist.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="losalamos.figures.FigureSVG.write_params">
+<span class="sig-name descname"><span class="pre">write_params</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/losalamos/figures.html#FigureSVG.write_params"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#losalamos.figures.FigureSVG.write_params" title="Link to this definition">#</a></dt>
+<dd><p>Write the JSON sidecar of the figure, overwriting any existing one.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>params</strong> (<em>dict</em>) – Sidecar parameters.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Path of the written sidecar.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="xref py py-class docutils literal notranslate"><span class="pre">pathlib.Path</span></code></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="losalamos.figures.FigureSVG.resolve_variants">
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">resolve_variants</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/losalamos/figures.html#FigureSVG.resolve_variants"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#losalamos.figures.FigureSVG.resolve_variants" title="Link to this definition">#</a></dt>
+<dd><p>Merge sidecar parameters into one flat dict per output file.</p>
+<p>Precedence is <code class="xref py py-data docutils literal notranslate"><span class="pre">FIGURE_PARAMS</span></code> &lt; <code class="docutils literal notranslate"><span class="pre">defaults</span></code> &lt; each entry of
+<code class="docutils literal notranslate"><span class="pre">variants</span></code>. Unknown keys are ignored. A <code class="docutils literal notranslate"><span class="pre">figure_format</span></code> given as
+a list expands into one output per format.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>params</strong> (<em>dict</em>) – Sidecar parameters.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>One resolved parameter dict per output (variant × format),
+each with a single <code class="docutils literal notranslate"><span class="pre">figure_format</span></code>.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>list[dict]</p>
+</dd>
+</dl>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>A sidecar without <code class="docutils literal notranslate"><span class="pre">defaults</span></code> is read as a flat parameter file
+(the <a class="reference internal" href="losalamos.tools.build_figures.html#module-losalamos.tools.build_figures" title="losalamos.tools.build_figures"><code class="xref py py-mod docutils literal notranslate"><span class="pre">losalamos.tools.build_figures</span></code></a> format). A sidecar
+without <code class="docutils literal notranslate"><span class="pre">variants</span></code> yields a single variant.</p>
+</div>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-icon"><svg version="1.1" width="1.0em" height="1.0em" class="sd-octicon sd-octicon-code-square" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.97 5.72a.75.75 0 1 1 1.06 1.06L5.81 8l1.22 1.22a.75.75 0 1 1-1.06 1.06L4.22 8.53a.75.75 0 0 1 0-1.06zm3 0a.75.75 0 0 1 1.06 0l1.75 1.75a.75.75 0 0 1 0 1.06l-1.75 1.75a.75.75 0 1 1-1.06-1.06L10.19 8 8.97 6.78a.75.75 0 0 1 0-1.06"></path><path fill-rule="evenodd" d="M13.25 1c.966 0 1.75.784 1.75 1.75v10.5A1.75 1.75 0 0 1 13.25 15H2.75A1.75 1.75 0 0 1 1 13.25V2.75C1 1.784 1.784 1 2.75 1zM2.75 2.5a.25.25 0 0 0-.25.25v10.5c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25V2.75a.25.25 0 0 0-.25-.25z"></path></svg></span><span class="sd-summary-text">Sidecar example</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">Two language variants, each exported as JPEG and PDF.</p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"template"</span><span class="p">:</span><span class="w"> </span><span class="s2">"story"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"defaults"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"figure_format"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"jpeg"</span><span class="p">,</span><span class="w"> </span><span class="s2">"pdf"</span><span class="p">],</span>
+<span class="w">        </span><span class="nt">"dpi"</span><span class="p">:</span><span class="w"> </span><span class="mi">300</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"crop_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"mainframe"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"hide_layers"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"frames"</span><span class="p">]</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"variants"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="p">{</span><span class="nt">"suffix"</span><span class="p">:</span><span class="w"> </span><span class="s2">"en"</span><span class="p">,</span><span class="w"> </span><span class="nt">"hide_layers"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"frames"</span><span class="p">,</span><span class="w"> </span><span class="s2">"labels_pt"</span><span class="p">]},</span>
+<span class="w">        </span><span class="p">{</span><span class="nt">"suffix"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pt"</span><span class="p">,</span><span class="w"> </span><span class="nt">"hide_layers"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"frames"</span><span class="p">,</span><span class="w"> </span><span class="s2">"labels_en"</span><span class="p">]}</span>
+<span class="w">    </span><span class="p">]</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+</div>
+</details></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="losalamos.figures.FigureSVG.get_output_file">
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">get_output_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">file_svg</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variant</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">folder</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/losalamos/figures.html#FigureSVG.get_output_file"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#losalamos.figures.FigureSVG.get_output_file" title="Link to this definition">#</a></dt>
+<dd><p>Return the output path of a resolved variant: <code class="docutils literal notranslate"><span class="pre">{stem}[_{suffix}]{ext}</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>file_svg</strong> (str or <code class="xref py py-class docutils literal notranslate"><span class="pre">pathlib.Path</span></code>) – Path to the SVG source.</p></li>
+<li><p><strong>variant</strong> (<em>dict</em>) – Resolved variant (see <a class="reference internal" href="#losalamos.figures.FigureSVG.resolve_variants" title="losalamos.figures.FigureSVG.resolve_variants"><code class="xref py py-meth docutils literal notranslate"><span class="pre">resolve_variants()</span></code></a>).</p></li>
+<li><p><strong>folder</strong> (str or <code class="xref py py-class docutils literal notranslate"><span class="pre">pathlib.Path</span></code>) – [optional] Output folder. Defaults to the SVG folder.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Output file path.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="xref py py-class docutils literal notranslate"><span class="pre">pathlib.Path</span></code></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="losalamos.figures.FigureSVG.validate_variant">
+<span class="sig-name descname"><span class="pre">validate_variant</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">variant</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/losalamos/figures.html#FigureSVG.validate_variant"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#losalamos.figures.FigureSVG.validate_variant" title="Link to this definition">#</a></dt>
+<dd><p>Check a resolved variant against the loaded SVG.</p>
+<p>Layer labels must be top-level layers and <code class="docutils literal notranslate"><span class="pre">crop_id</span></code> must be an
+existing element <code class="docutils literal notranslate"><span class="pre">id</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>variant</strong> (<em>dict</em>) – Resolved variant (see <a class="reference internal" href="#losalamos.figures.FigureSVG.resolve_variants" title="losalamos.figures.FigureSVG.resolve_variants"><code class="xref py py-meth docutils literal notranslate"><span class="pre">resolve_variants()</span></code></a>).</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>None</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>NoneType</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>ValueError</strong> – Listing every problem found.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="losalamos.figures.FigureSVG.build">
+<span class="sig-name descname"><span class="pre">build</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">params</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">folder</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/losalamos/figures.html#FigureSVG.build"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#losalamos.figures.FigureSVG.build" title="Link to this definition">#</a></dt>
+<dd><p>Export every variant described by the sidecar parameters.</p>
+<p>All variants are validated before the first Inkscape call, so a
+bad sidecar fails fast without partial outputs.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>params</strong> (<em>dict</em>) – [optional] Sidecar parameters. Defaults to the
+content of the sidecar file (see <a class="reference internal" href="#losalamos.figures.FigureSVG.read_params" title="losalamos.figures.FigureSVG.read_params"><code class="xref py py-meth docutils literal notranslate"><span class="pre">read_params()</span></code></a>).</p></li>
+<li><p><strong>folder</strong> (str or <code class="xref py py-class docutils literal notranslate"><span class="pre">pathlib.Path</span></code>) – [optional] Output folder. Defaults to the SVG folder.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Paths of the generated files, one per output
+(variant × format).</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>list[<code class="xref py py-class docutils literal notranslate"><span class="pre">pathlib.Path</span></code>]</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>ValueError</strong> – If any variant is invalid.</p>
+</dd>
+</dl>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>Requires <code class="docutils literal notranslate"><span class="pre">inkscape</span></code> to be installed and available in the system PATH.</p>
+</div>
+</dd></dl>
+
 </dd></dl>
 
 </section>
@@ -1367,6 +1575,15 @@ direct PDF export from Inkscape.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#losalamos.figures.FigureSVG.to_image"><code class="docutils literal notranslate"><span class="pre">FigureSVG.to_image()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#losalamos.figures.FigureSVG.to_pdf"><code class="docutils literal notranslate"><span class="pre">FigureSVG.to_pdf()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#losalamos.figures.FigureSVG.to_svg"><code class="docutils literal notranslate"><span class="pre">FigureSVG.to_svg()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#losalamos.figures.FigureSVG.get_frames"><code class="docutils literal notranslate"><span class="pre">FigureSVG.get_frames()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#losalamos.figures.FigureSVG.has_element"><code class="docutils literal notranslate"><span class="pre">FigureSVG.has_element()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#losalamos.figures.FigureSVG.get_params_file"><code class="docutils literal notranslate"><span class="pre">FigureSVG.get_params_file()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#losalamos.figures.FigureSVG.read_params"><code class="docutils literal notranslate"><span class="pre">FigureSVG.read_params()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#losalamos.figures.FigureSVG.write_params"><code class="docutils literal notranslate"><span class="pre">FigureSVG.write_params()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#losalamos.figures.FigureSVG.resolve_variants"><code class="docutils literal notranslate"><span class="pre">FigureSVG.resolve_variants()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#losalamos.figures.FigureSVG.get_output_file"><code class="docutils literal notranslate"><span class="pre">FigureSVG.get_output_file()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#losalamos.figures.FigureSVG.validate_variant"><code class="docutils literal notranslate"><span class="pre">FigureSVG.validate_variant()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#losalamos.figures.FigureSVG.build"><code class="docutils literal notranslate"><span class="pre">FigureSVG.build()</span></code></a></li>
 </ul>
 </li>
 </ul>
