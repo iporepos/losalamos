@@ -25,6 +25,7 @@ the TeX definition overlays (``party_a.tex``, ``party_b.tex``,
 # =======================================================================
 import os
 import fnmatch
+import json
 import re
 import datetime
 import pprint
@@ -47,6 +48,7 @@ from tqdm import tqdm
 # =======================================================================
 from losalamos.root import FileSys, MbaE
 from losalamos.documents import DOCUMENT_TYPES
+from losalamos.figures import FIGURE_PARAMS, FigureSVG
 from losalamos.notes import (
     NoteProject,
     NoteOrganization,
@@ -56,7 +58,11 @@ from losalamos.notes import (
     NoteAsset,
     NoteTransfer,
 )
-from losalamos.paths import FOLDER_TEMPLATES, FOLDER_TEMPLATES_CONFIG_PROJECT
+from losalamos.paths import (
+    FOLDER_TEMPLATES,
+    FOLDER_TEMPLATES_CONFIG_PROJECT,
+    FOLDER_TEMPLATES_DRAWINGS,
+)
 
 # ... {develop}
 
@@ -109,6 +115,10 @@ SUBFOLDERS = {
         "outputs/public/latest",
     ],
 }
+
+# Drawing template for new figures; sources may override it
+# under templates.figures.default.
+FIGURE_TEMPLATE_DEFAULT = "chennai"
 
 # Project-relative folder where each asset type's PDF lives.
 _ASSET_PDF_SUBFOLDER = {
@@ -2864,6 +2874,241 @@ class Project(FileSys):
         return self._build_asset_document(
             asset_type="PREPRINT", file_id=file_id, subfolder="outputs"
         )
+
+    # FIGURES
+    # -----------------------------------------------------------------------
+
+    def get_figure_templates(self) -> dict:
+        """
+        Return the available drawing templates indexed by name.
+
+        Templates are ``_{name}.svg`` files, optionally paired with a
+        ``_{name}.json`` sidecar seed. The user library set under
+        ``templates.figures.folder`` in the sources config shadows built-in
+        templates of the same name.
+
+        :returns: Template name to SVG path.
+        :rtype: dict[str, pathlib.Path]
+        :raises NotADirectoryError: If the configured user library is not a folder.
+
+        .. note::
+
+            The ``[templates.figures]`` table is optional and is not part
+            of the shipped sources template. Add it by hand to the project
+            sources config to override the built-in library or the default
+            template:
+
+            .. code-block:: toml
+
+                [templates.figures]
+                default = "wien"                 # default template name
+                folder  = "C:/vault/drawings"    # user library of _name.svg files
+
+        """
+        folders = [FOLDER_TEMPLATES_DRAWINGS]
+
+        # sources ship "" for unset keys -- treat it as absent
+        user_folder = (
+            self.sources.get("templates", {}).get("figures", {}).get("folder", None)
+            or None
+        )
+        if user_folder is not None:
+            user_folder = Path(user_folder)
+            if not user_folder.is_dir():
+                raise NotADirectoryError(
+                    f"'templates.figures.folder' is not a valid directory: '{user_folder}'"
+                )
+            folders.append(user_folder)
+
+        templates = {}
+        for folder in folders:
+            for file_svg in sorted(folder.glob("_*.svg")):
+                templates[file_svg.stem[1:]] = file_svg
+        return templates
+
+    def get_figure_template_default(self) -> str:
+        """
+        Return the default drawing template name.
+
+        :returns: ``templates.figures.default`` from the sources config, or
+            :data:`FIGURE_TEMPLATE_DEFAULT` when unset.
+        :rtype: str
+        """
+        return (
+            self.sources.get("templates", {}).get("figures", {}).get("default", None)
+            or FIGURE_TEMPLATE_DEFAULT
+        )
+
+    def get_figures(self, subfolder="inputs/figures") -> pd.DataFrame:
+        """
+        List the project figures, searching the figures folder recursively.
+
+        A figure is an SVG file with a JSON sidecar of the same stem; SVG
+        files without a sidecar (e.g. built outputs) are not listed.
+
+        :param subfolder: Project-relative figures folder.
+        :type subfolder: str
+        :returns: One row per figure with columns ``name`` (path relative to
+            the figures folder, without suffix, e.g. ``maps/fig_a``),
+            ``template``, ``crop_id``, ``outputs`` (number of files a build
+            produces) and ``file``.
+        :rtype: pandas.DataFrame
+        """
+        columns = ["name", "template", "crop_id", "outputs", "file"]
+        folder = Path(self.folder_root) / subfolder
+
+        rows = []
+        for file_svg in sorted(folder.rglob("*.svg")):
+            file_params = file_svg.with_suffix(".json")
+            if not file_params.is_file():
+                continue
+            with open(file_params, "r", encoding="utf-8") as f:
+                params = json.load(f)
+            variants = FigureSVG.resolve_variants(params=params)
+            crop_ids = dict.fromkeys(str(v["crop_id"]) for v in variants)
+            rows.append(
+                {
+                    "name": file_svg.relative_to(folder).with_suffix("").as_posix(),
+                    "template": params.get("template"),
+                    "crop_id": ", ".join(crop_ids),
+                    "outputs": len(variants),
+                    "file": file_svg,
+                }
+            )
+        return pd.DataFrame(rows, columns=columns)
+
+    def add_figure(
+        self, name, template=None, frame=None, subfolder="inputs/figures"
+    ) -> FigureSVG:
+        """
+        Create a figure from a drawing template, along with its JSON sidecar.
+
+        The sidecar is seeded from the template's own ``_{template}.json``
+        when present. Otherwise it follows the frames convention: the
+        ``frames`` layer is hidden at build time and the export is cropped
+        to *frame*.
+
+        :param name: Figure name, used as the file stem. May include
+            subfolders relative to the figures folder (e.g. ``maps/fig_a``).
+        :type name: str
+        :param template: [optional] Template name. Defaults to
+            :meth:`get_figure_template_default`.
+        :type template: str or None
+        :param frame: [optional] Rectangle ``id`` in the template's
+            ``frames`` layer used as crop area. ``None`` keeps the seed
+            value, or exports the full page.
+        :type frame: str or None
+        :param subfolder: Project-relative figures folder.
+        :type subfolder: str
+        :returns: The new figure, loaded.
+        :rtype: losalamos.figures.FigureSVG
+        :raises ValueError: Invalid name, unknown template, or unknown frame.
+        :raises FileExistsError: If the figure SVG or sidecar already exists.
+
+        .. dropdown:: Example
+            :icon: code-square
+            :open:
+
+            Add a figure from the default template, cropped to frame ``M``,
+            then build it.
+
+            .. code-block:: python
+
+                import losalamos
+
+                pj = losalamos.load_project("path/to/myProject")
+                pj.add_figure(name="fig_site_map", frame="M")
+                pj.build_figure(name="fig_site_map")
+
+        """
+        # subfolders are allowed, escaping the figures folder is not
+        parts = Path(name).parts if name else ()
+        if not parts or Path(name).is_absolute() or ".." in parts:
+            raise ValueError(f"Invalid figure name: '{name}'")
+
+        if template is None:
+            template = self.get_figure_template_default()
+
+        templates = self.get_figure_templates()
+        if template not in templates:
+            raise ValueError(
+                f"Unknown figure template: '{template}'. "
+                f"Available templates: {sorted(templates)}"
+            )
+        template_file = templates[template]
+
+        folder = Path(self.folder_root) / subfolder
+        file_svg = folder / f"{name}.svg"
+        if file_svg.exists() or file_svg.with_suffix(".json").exists():
+            raise FileExistsError(f"Figure already exists: '{file_svg}'")
+
+        fig = FigureSVG(name=file_svg.stem)
+        fig.load_data(file_data=template_file)
+
+        frames = fig.get_frames()
+        if frame is not None and frame not in frames:
+            raise ValueError(
+                f"Unknown frame '{frame}' in template '{template}'. "
+                f"Available frames: {frames}"
+            )
+
+        # sidecar: template seed, or the frames convention
+        # -------------------------------------------------------------------
+        file_seed = template_file.with_suffix(".json")
+        if file_seed.is_file():
+            with open(file_seed, "r", encoding="utf-8") as f:
+                params = json.load(f)
+        else:
+            has_frames = "frames" in fig.get_layers_labels()
+            params = {
+                "defaults": {
+                    "figure_format": FIGURE_PARAMS["figure_format"],
+                    "dpi": FIGURE_PARAMS["dpi"],
+                    "crop_id": None,
+                    "hide_layers": ["frames"] if has_frames else [],
+                },
+                "variants": [{"suffix": None}],
+            }
+        if frame is not None:
+            params.setdefault("defaults", {})["crop_id"] = frame
+        params = {"template": template, **params}
+
+        # copy template and write sidecar
+        # -------------------------------------------------------------------
+        file_svg.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(src=template_file, dst=file_svg)
+        fig.load_data(file_data=file_svg)
+        fig.write_params(params=params)
+
+        return fig
+
+    def build_figure(self, name, subfolder="inputs/figures") -> list:
+        """
+        Build a figure from its JSON sidecar; outputs land next to the SVG.
+
+        :param name: Figure name as listed by :meth:`get_figures`, i.e. the
+            path relative to the figures folder without suffix.
+        :type name: str
+        :param subfolder: Project-relative figures folder.
+        :type subfolder: str
+        :returns: Paths of the generated files, one per output
+            (variant × format).
+        :rtype: list[pathlib.Path]
+        :raises FileNotFoundError: If the figure SVG or its sidecar is missing.
+        :raises ValueError: If the sidecar does not match the SVG.
+
+        .. warning::
+
+            Requires ``inkscape`` to be installed and available in the system PATH.
+
+        """
+        file_svg = Path(self.folder_root) / subfolder / f"{name}.svg"
+        if not file_svg.is_file():
+            raise FileNotFoundError(f"Figure not found: '{file_svg}'")
+
+        fig = FigureSVG(name=file_svg.stem)
+        fig.load_data(file_data=file_svg)
+        return fig.build()
 
     def publish(
         self,

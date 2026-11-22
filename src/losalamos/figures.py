@@ -9,6 +9,10 @@ SVG and raster figure handling for export pipelines.
 Provides classes for loading, manipulating, and exporting figures
 in SVG, PDF, PNG, and JPEG formats using Inkscape as the rendering backend.
 
+An SVG figure may carry a JSON sidecar (same stem, ``.json``) describing
+how it is built: output format, crop area, and layer visibility, with one
+or more output variants. See :meth:`FigureSVG.resolve_variants`.
+
 """
 # IMPORTS
 # ***********************************************************************
@@ -17,6 +21,8 @@ in SVG, PDF, PNG, and JPEG formats using Inkscape as the rendering backend.
 # Native imports
 # =======================================================================
 import contextlib
+import copy
+import json
 import os
 import pprint
 import shutil
@@ -51,6 +57,25 @@ from losalamos.root import DataSet
 # CONSTANTS -- Module-level
 # =======================================================================
 # ... {develop}
+
+# Sidecar export formats and their output file extensions
+FIGURE_FORMATS = {
+    "png": ".png",
+    "jpeg": ".jpeg",
+    "pdf": ".pdf",
+    "svg": ".svg",
+}
+
+# Fallback build parameters; sidecar defaults and variants override these.
+# figure_format may also be a list of formats.
+FIGURE_PARAMS = {
+    "figure_format": "jpeg",
+    "dpi": 300,
+    "crop_id": None,
+    "show_layers": None,
+    "hide_layers": None,
+    "suffix": None,
+}
 
 
 # FUNCTIONS
@@ -1446,6 +1471,270 @@ class FigureSVG(Figure):
             subprocess.run(cmd, check=True)
 
         return file_output
+
+    # SIDECAR BUILD
+    # -----------------------------------------------------------------------
+
+    def get_frames(self, label="frames"):
+        """
+        Return the ids of the rectangles in the frames layer.
+
+        Frames are the candidate crop areas of a drawing template.
+
+        :param label: Label of the frames layer. Default value = ``frames``
+        :type label: str
+        :return: Rectangle ids in document order, or an empty list when the
+            layer is absent.
+        :rtype: list[str]
+        """
+        if label not in self.get_layers():
+            return []
+        elements = self.get_layer_elements(label=label, drawable_only=True)
+        return [el_id for el_id, el in elements.items() if el["tag"] == "rect"]
+
+    def has_element(self, element_id):
+        """
+        Check whether an element with the given ``id`` exists in the document.
+
+        :param element_id: Element ``id`` to look for.
+        :type element_id: str
+        :return: ``True`` when found.
+        :rtype: bool
+        """
+        return self.data.find(f".//*[@id='{element_id}']") is not None
+
+    def get_params_file(self):
+        """
+        Return the path of the JSON sidecar next to the SVG source.
+
+        :return: Sidecar path (same stem, ``.json`` suffix).
+        :rtype: :class:`pathlib.Path`
+        """
+        return self.file_data.with_suffix(".json")
+
+    def read_params(self):
+        """
+        Read the JSON sidecar of the figure.
+
+        :return: Sidecar parameters.
+        :rtype: dict
+        :raises FileNotFoundError: If the sidecar does not exist.
+        """
+        with open(self.get_params_file(), "r", encoding="utf-8") as f:
+            return json.load(f)
+
+    def write_params(self, params):
+        """
+        Write the JSON sidecar of the figure, overwriting any existing one.
+
+        :param params: Sidecar parameters.
+        :type params: dict
+        :return: Path of the written sidecar.
+        :rtype: :class:`pathlib.Path`
+        """
+        file_params = self.get_params_file()
+        with open(file_params, "w", encoding="utf-8") as f:
+            json.dump(params, f, indent=4)
+        return file_params
+
+    @staticmethod
+    def resolve_variants(params):
+        """
+        Merge sidecar parameters into one flat dict per output file.
+
+        Precedence is :data:`FIGURE_PARAMS` < ``defaults`` < each entry of
+        ``variants``. Unknown keys are ignored. A ``figure_format`` given as
+        a list expands into one output per format.
+
+        :param params: Sidecar parameters.
+        :type params: dict
+        :return: One resolved parameter dict per output (variant × format),
+            each with a single ``figure_format``.
+        :rtype: list[dict]
+
+        .. note::
+
+            A sidecar without ``defaults`` is read as a flat parameter file
+            (the :mod:`losalamos.tools.build_figures` format). A sidecar
+            without ``variants`` yields a single variant.
+
+        .. dropdown:: Sidecar example
+            :icon: code-square
+
+            Two language variants, each exported as JPEG and PDF.
+
+            .. code-block:: json
+
+                {
+                    "template": "story",
+                    "defaults": {
+                        "figure_format": ["jpeg", "pdf"],
+                        "dpi": 300,
+                        "crop_id": "mainframe",
+                        "hide_layers": ["frames"]
+                    },
+                    "variants": [
+                        {"suffix": "en", "hide_layers": ["frames", "labels_pt"]},
+                        {"suffix": "pt", "hide_layers": ["frames", "labels_en"]}
+                    ]
+                }
+
+        """
+        defaults = params.get("defaults", params)
+        variants = params.get("variants") or [{}]
+
+        resolved = []
+        for variant in variants:
+            merged = dict(FIGURE_PARAMS)
+            merged.update({k: v for k, v in defaults.items() if k in FIGURE_PARAMS})
+            merged.update({k: v for k, v in variant.items() if k in FIGURE_PARAMS})
+
+            # a list of formats expands into one output per format
+            formats = merged["figure_format"]
+            if isinstance(formats, str):
+                formats = [formats]
+            for figure_format in formats:
+                resolved.append({**merged, "figure_format": figure_format})
+        return resolved
+
+    @staticmethod
+    def get_output_file(file_svg, variant, folder=None):
+        """
+        Return the output path of a resolved variant: ``{stem}[_{suffix}]{ext}``.
+
+        :param file_svg: Path to the SVG source.
+        :type file_svg: str or :class:`pathlib.Path`
+        :param variant: Resolved variant (see :meth:`resolve_variants`).
+        :type variant: dict
+        :param folder: [optional] Output folder. Defaults to the SVG folder.
+        :type folder: str or :class:`pathlib.Path`
+        :return: Output file path.
+        :rtype: :class:`pathlib.Path`
+        """
+        file_svg = Path(file_svg)
+        folder = file_svg.parent if folder is None else Path(folder)
+        suffix = variant.get("suffix")
+        stem = f"{file_svg.stem}_{suffix}" if suffix else file_svg.stem
+        ext = FIGURE_FORMATS[variant["figure_format"]]
+        return folder / f"{stem}{ext}"
+
+    def validate_variant(self, variant):
+        """
+        Check a resolved variant against the loaded SVG.
+
+        Layer labels must be top-level layers and ``crop_id`` must be an
+        existing element ``id``.
+
+        :param variant: Resolved variant (see :meth:`resolve_variants`).
+        :type variant: dict
+        :return: None
+        :rtype: NoneType
+        :raises ValueError: Listing every problem found.
+        """
+        problems = []
+
+        figure_format = variant["figure_format"]
+        if figure_format not in FIGURE_FORMATS:
+            problems.append(
+                f"figure_format '{figure_format}' unknown, "
+                f"use one of {sorted(FIGURE_FORMATS)}"
+            )
+
+        labels = self.get_layers_labels()
+        for key in ("show_layers", "hide_layers"):
+            for label in variant[key] or []:
+                if label not in labels:
+                    problems.append(f"{key}: layer '{label}' not found")
+
+        crop_id = variant["crop_id"]
+        if crop_id is not None and not self.has_element(element_id=crop_id):
+            problems.append(f"crop_id: element '{crop_id}' not found")
+
+        # an unsuffixed svg output would land on the source itself
+        if figure_format == "svg" and not variant["suffix"]:
+            problems.append("svg format needs a suffix")
+
+        if problems:
+            raise ValueError(
+                f"Invalid build parameters for '{self.file_data.name}':\n  - "
+                + "\n  - ".join(problems)
+            )
+        return None
+
+    def build(self, params=None, folder=None):
+        """
+        Export every variant described by the sidecar parameters.
+
+        All variants are validated before the first Inkscape call, so a
+        bad sidecar fails fast without partial outputs.
+
+        :param params: [optional] Sidecar parameters. Defaults to the
+            content of the sidecar file (see :meth:`read_params`).
+        :type params: dict
+        :param folder: [optional] Output folder. Defaults to the SVG folder.
+        :type folder: str or :class:`pathlib.Path`
+        :return: Paths of the generated files, one per output
+            (variant × format).
+        :rtype: list[:class:`pathlib.Path`]
+        :raises ValueError: If any variant is invalid.
+
+        .. warning::
+
+            Requires ``inkscape`` to be installed and available in the system PATH.
+
+        """
+        if params is None:
+            params = self.read_params()
+
+        variants = self.resolve_variants(params=params)
+        for variant in variants:
+            self.validate_variant(variant=variant)
+
+        outputs = []
+        for variant in variants:
+            file_output = self.get_output_file(
+                file_svg=self.file_data, variant=variant, folder=folder
+            )
+            figure_format = variant["figure_format"]
+            common = dict(
+                crop_id=variant["crop_id"],
+                show_layers=variant["show_layers"],
+                hide_layers=variant["hide_layers"],
+                show_inclusive=True,
+            )
+
+            # exports mutate the in-memory tree; restore it between variants
+            tree = copy.deepcopy(self.tree)
+
+            if figure_format == "jpeg":
+                # inkscape renders png first; do it in a temp folder so a
+                # sibling png output of the same variant is never clobbered
+                with tempfile.TemporaryDirectory() as tmp_dir:
+                    file_jpeg = self.to_image(
+                        file_output=Path(tmp_dir) / f"{file_output.stem}.png",
+                        dpi=variant["dpi"],
+                        to_jpeg=True,
+                        remove_png=True,
+                        **common,
+                    )
+                    shutil.copyfile(src=file_jpeg, dst=file_output)
+            elif figure_format == "png":
+                file_output = self.to_image(
+                    file_output=file_output,
+                    dpi=variant["dpi"],
+                    to_jpeg=False,
+                    **common,
+                )
+            elif figure_format == "pdf":
+                file_output = self.to_pdf(file_output=file_output, **common)
+            else:
+                file_output = self.to_svg(file_output=file_output, **common)
+
+            self.tree = tree
+            self.data = tree.getroot()
+            outputs.append(file_output)
+
+        return outputs
 
     @staticmethod
     def _extract_variant(spec):

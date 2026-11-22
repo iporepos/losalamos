@@ -1496,5 +1496,84 @@ class TestGetLatestTransfer(unittest.TestCase):
         self.assertEqual(pj.get_latest_transfer(direction="inflow"), {})
 
 
+class TestFigures(unittest.TestCase):
+    """
+    Project figure management: add_figure, get_figures, template lookup.
+
+    build_figure is not covered here: it requires Inkscape, which the CI
+    machine lacks.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp_root = tempfile.mkdtemp(prefix="losalamos_fig_")
+        cls.pj = new_project(
+            config={"name": "FigProject", "folder_base": cls._tmp_root}
+        )
+        cls.folder = Path(cls.pj.folder_root) / "inputs/figures"
+        cls.fig_a = cls.pj.add_figure(name="fig_a", frame="M")
+        cls.fig_b = cls.pj.add_figure(name="maps/fig_b", template="story")
+        # an svg without sidecar (e.g. a built output) is not a figure
+        (cls.folder / "maps/fig_b_en.svg").write_text("<svg/>", encoding="utf-8")
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls._tmp_root, ignore_errors=True)
+
+    def test_default_template_sidecar(self):
+        params = self.fig_a.read_params()
+        self.assertEqual(params["template"], "chennai")
+        self.assertEqual(params["defaults"]["crop_id"], "M")
+        self.assertEqual(params["defaults"]["hide_layers"], ["frames"])
+        self.assertTrue((self.folder / "fig_a.svg").is_file())
+
+    def test_get_figures_recursive(self):
+        df = self.pj.get_figures()
+        self.assertEqual(list(df["name"]), ["fig_a", "maps/fig_b"])
+        self.assertEqual(list(df["template"]), ["chennai", "story"])
+
+    def test_add_figure_rejects_bad_input(self):
+        cases = [
+            dict(name="../escape"),
+            dict(name=""),
+            dict(name="x", frame="ZZ"),
+            dict(name="y", template="nope"),
+        ]
+        for kwargs in cases:
+            with self.subTest(**kwargs):
+                with self.assertRaises(ValueError):
+                    self.pj.add_figure(**kwargs)
+
+    def test_add_figure_existing_raises(self):
+        with self.assertRaises(FileExistsError):
+            self.pj.add_figure(name="fig_a")
+
+    def test_sources_override(self):
+        user_lib = Path(self._tmp_root) / "drawings"
+        user_lib.mkdir(exist_ok=True)
+        (user_lib / "_chennai.svg").write_text("<svg/>", encoding="utf-8")
+
+        original = self.pj.sources
+        self.pj.sources = {
+            "templates": {"figures": {"default": "story", "folder": str(user_lib)}}
+        }
+        try:
+            self.assertEqual(self.pj.get_figure_template_default(), "story")
+            templates = self.pj.get_figure_templates()
+            self.assertEqual(templates["chennai"], user_lib / "_chennai.svg")
+            self.assertIn("wien", templates)
+        finally:
+            self.pj.sources = original
+
+    def test_sources_blank_keys_fall_back(self):
+        original = self.pj.sources
+        self.pj.sources = {"templates": {"figures": {"default": "", "folder": ""}}}
+        try:
+            self.assertEqual(self.pj.get_figure_template_default(), "chennai")
+            self.assertIn("chennai", self.pj.get_figure_templates())
+        finally:
+            self.pj.sources = original
+
+
 if __name__ == "__main__":
     unittest.main()

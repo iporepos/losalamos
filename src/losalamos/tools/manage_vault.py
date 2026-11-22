@@ -124,6 +124,10 @@ from losalamos.tools.manage_budget import (
     _home as _budget_home,
     _Quit as _BudgetQuit,
 )
+from losalamos.tools.manage_figures import (
+    _home as _figures_home,
+    _Quit as _FigQuit,
+)
 
 
 # EXCEPTIONS
@@ -330,15 +334,15 @@ def _add_project(vault: dict, branch_path: Path) -> None:
 
 def _pick_manager(project: dict) -> str | None:
     """
-    Interactive picker between the document manager and the budget manager.
+    Interactive picker between the document, budget, and figure managers.
 
     :param project: Project info dict with ``name`` and ``title``.
-    :returns: ``"documents"``, ``"budget"``, or ``None`` to go back.
+    :returns: ``"documents"``, ``"budget"``, ``"figures"``, or ``None`` to go back.
     :raises _Quit: When the user enters ``q``.
     """
     while True:
         heading_subsection(f"{project['name']}  —  {project['title']}")
-        print("  [D] Manage documents    [G] Manage budget")
+        print("  [D] Manage documents    [G] Manage budget    [F] Manage figures")
         print("  [P] Back    [Q] Quit")
         print()
 
@@ -352,14 +356,16 @@ def _pick_manager(project: dict) -> str | None:
             return "documents"
         if choice == "g":
             return "budget"
-        print("  Enter D, G, P, or Q.\n")
+        if choice == "f":
+            return "figures"
+        print("  Enter D, G, F, P, or Q.\n")
 
 
 def _manage_project(vault: dict, project: dict) -> str:
     """
-    Open the manager picker (documents or budget) for a selected project.
+    Open the manager picker (documents, budget, or figures) for a selected project.
 
-    Loops back to the picker after either manager's home page returns
+    Loops back to the picker after any manager's home page returns
     ``"projects"`` (its own back action), so ``P`` there means "back to
     this picker", not "back to the project list".
 
@@ -379,13 +385,15 @@ def _manage_project(vault: dict, project: dict) -> str:
 
             if manager == "documents":
                 result = _documents_home(pj=pj, project_info=project)
-            else:
+            elif manager == "budget":
                 result = _budget_home(pj=pj, project_info=project)
+            else:
+                result = _figures_home(pj=pj, project_info=project)
 
             if result == "quit":
                 return "quit"
             # result == "projects" -> loop back to the manager picker
-    except (_DocQuit, _BudgetQuit, _PartyQuit):
+    except (_DocQuit, _BudgetQuit, _FigQuit, _PartyQuit):
         return "quit"
 
 
