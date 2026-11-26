@@ -437,6 +437,50 @@
 <span class="sd">  ``D`` delete / ``P`` back / ``Q`` quit.</span>
 <span class="sd">- Confirmation: ``ENTER`` or ``y`` to confirm, ``c`` to cancel, ``q`` to quit.</span>
 
+<span class="sd">**Skipping files in the source zip**</span>
+
+<span class="sd">Building a document also zips its source folder next to the PDF. Heavy</span>
+<span class="sd">content kept inside that folder (cached data, raw figure inputs) can be</span>
+<span class="sd">left out with an optional ``zipskip`` file at the document folder root,</span>
+<span class="sd">named ``zipskip.toml``, ``.yaml``, ``.yml`` or ``.json`` (first found</span>
+<span class="sd">wins). It is not shipped with the templates, so add it by hand when needed:</span>
+
+<span class="sd">- ``folders`` (*list*, optional) — folders to drop, with everything beneath.</span>
+<span class="sd">- ``files`` (*list*, optional) — files to drop.</span>
+
+<span class="sd">Entries are glob patterns relative to the document folder; absolute paths</span>
+<span class="sd">are accepted, but those outside the folder are ignored. A ``folders`` entry</span>
+<span class="sd">only matches folders and a ``files`` entry only files. The ``zipskip`` file</span>
+<span class="sd">itself stays in the zip.</span>
+
+<span class="sd">.. tab-set::</span>
+
+<span class="sd">    .. tab-item:: TOML</span>
+
+<span class="sd">        .. code-block:: toml</span>
+
+<span class="sd">            folders = ["data/cache", "figures/*/raw"]</span>
+<span class="sd">            files   = ["**/*.parquet"]</span>
+
+<span class="sd">    .. tab-item:: YAML</span>
+
+<span class="sd">        .. code-block:: yaml</span>
+
+<span class="sd">            folders:</span>
+<span class="sd">              - data/cache</span>
+<span class="sd">              - figures/*/raw</span>
+<span class="sd">            files:</span>
+<span class="sd">              - "**/*.parquet"</span>
+
+<span class="sd">    .. tab-item:: JSON</span>
+
+<span class="sd">        .. code-block:: json</span>
+
+<span class="sd">            {</span>
+<span class="sd">              "folders": ["data/cache", "figures/*/raw"],</span>
+<span class="sd">              "files":   ["**/*.parquet"]</span>
+<span class="sd">            }</span>
+
 <span class="sd">"""</span>
 
 <span class="c1"># IMPORTS</span>

@@ -571,6 +571,11 @@
 <span class="c1"># shape a journal/arXiv submission wants -- where invoices/reports don't.</span>
 <span class="n">_ASSET_CONDENSED_TYPES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"PREPRINT"</span><span class="p">,)</span>
 
+<span class="c1"># Optional user file at a document folder root listing what the source zip</span>
+<span class="c1"># leaves out; first existing extension wins.</span>
+<span class="n">_ZIP_SKIP_STEM</span> <span class="o">=</span> <span class="s2">"zipskip"</span>
+<span class="n">_ZIP_SKIP_SUFFIXES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">".toml"</span><span class="p">,</span> <span class="s2">".yaml"</span><span class="p">,</span> <span class="s2">".yml"</span><span class="p">,</span> <span class="s2">".json"</span><span class="p">)</span>
+
 <span class="c1"># Human-readable document type labels per language.</span>
 <span class="c1"># Keys are BCP-47 language tags (lowercase). Add new languages here.</span>
 <span class="n">_DOC_TYPE_LABELS</span> <span class="o">=</span> <span class="p">{</span>
@@ -2964,6 +2969,52 @@
                 <span class="k">return</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
         <span class="k">return</span> <span class="s2">"[Version]"</span>
 
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_load_zip_skip</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">doc_folder</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">set</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Resolve the optional ``zipskip`` file of a document folder into paths.</span>
+
+<span class="sd">        Looks for ``zipskip.toml``, ``.yaml``, ``.yml`` or ``.json`` at the</span>
+<span class="sd">        folder root (first found wins). The file holds two optional lists,</span>
+<span class="sd">        ``folders`` and ``files``, e.g. in TOML:</span>
+
+<span class="sd">        .. code-block:: toml</span>
+
+<span class="sd">            folders = ["data/cache", "figures/*/raw"]</span>
+<span class="sd">            files = ["**/*.parquet"]</span>
+
+<span class="sd">        Entries are glob patterns relative to ``doc_folder``; absolute paths</span>
+<span class="sd">        are accepted but ignored when they fall outside it. ``folders``</span>
+<span class="sd">        entries only match directories, ``files`` entries only match files.</span>
+
+<span class="sd">        :param doc_folder: Root of the document folder.</span>
+<span class="sd">        :type doc_folder: pathlib.Path</span>
+<span class="sd">        :returns: Resolved paths to leave out of the zip; empty when no</span>
+<span class="sd">            ``zipskip`` file exists.</span>
+<span class="sd">        :rtype: set[pathlib.Path]</span>
+<span class="sd">        """</span>
+        <span class="n">doc_folder</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">doc_folder</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
+        <span class="n">candidates</span> <span class="o">=</span> <span class="p">[</span><span class="n">doc_folder</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_ZIP_SKIP_STEM</span><span class="si">}{</span><span class="n">s</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">_ZIP_SKIP_SUFFIXES</span><span class="p">]</span>
+        <span class="n">config_file</span> <span class="o">=</span> <span class="nb">next</span><span class="p">((</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">candidates</span> <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">is_file</span><span class="p">()),</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">config_file</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">set</span><span class="p">()</span>
+        <span class="n">config</span> <span class="o">=</span> <span class="bp">cls</span><span class="o">.</span><span class="n">load_config_file</span><span class="p">(</span><span class="n">path</span><span class="o">=</span><span class="n">config_file</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+
+        <span class="n">skip</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">is_kind</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"folders"</span><span class="p">,</span> <span class="n">Path</span><span class="o">.</span><span class="n">is_dir</span><span class="p">),</span> <span class="p">(</span><span class="s2">"files"</span><span class="p">,</span> <span class="n">Path</span><span class="o">.</span><span class="n">is_file</span><span class="p">)):</span>
+            <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="p">[]):</span>
+                <span class="n">pattern</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span>
+                <span class="c1"># Path.glob only takes relative patterns</span>
+                <span class="k">if</span> <span class="n">pattern</span><span class="o">.</span><span class="n">is_absolute</span><span class="p">():</span>
+                    <span class="k">try</span><span class="p">:</span>
+                        <span class="n">pattern</span> <span class="o">=</span> <span class="n">pattern</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">relative_to</span><span class="p">(</span><span class="n">doc_folder</span><span class="p">)</span>
+                    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+                        <span class="k">continue</span>  <span class="c1"># outside the document folder</span>
+                <span class="k">for</span> <span class="n">match</span> <span class="ow">in</span> <span class="n">doc_folder</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="n">pattern</span><span class="o">.</span><span class="n">as_posix</span><span class="p">()):</span>
+                    <span class="k">if</span> <span class="n">is_kind</span><span class="p">(</span><span class="n">match</span><span class="p">):</span>
+                        <span class="n">skip</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">match</span><span class="o">.</span><span class="n">resolve</span><span class="p">())</span>
+        <span class="k">return</span> <span class="n">skip</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_build_asset_document</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">asset_type</span><span class="p">,</span> <span class="n">file_id</span><span class="p">,</span> <span class="n">subfolder</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Core build logic for asset documents (invoice, receipt, proposal, etc.).</span>
@@ -2972,7 +3023,8 @@
 <span class="sd">        ``\\DocVersion`` via :meth:`_read_doc_version` (dots removed, ``V``</span>
 <span class="sd">        prefix added), compiles via ``latexmk`` with cleanup, ships the PDF to</span>
 <span class="sd">        ``{subfolder}/{asset_type}_{project}_{file_id}_{version}.pdf``, zips the</span>
-<span class="sd">        clean source tree to the same stem with a ``.zip`` extension, and</span>
+<span class="sd">        clean source tree to the same stem with a ``.zip`` extension (honoring</span>
+<span class="sd">        an optional ``zipskip`` file, see :meth:`_load_zip_skip`), and</span>
 <span class="sd">        updates ``asset_file`` in the sidecar note.</span>
 
 <span class="sd">        :param asset_type: Asset type string in uppercase, e.g. ``"INVOICE"``.</span>
@@ -3006,13 +3058,13 @@
         <span class="n">doc</span><span class="o">.</span><span class="n">load_data</span><span class="p">(</span><span class="n">file_data</span><span class="o">=</span><span class="n">main_tex</span><span class="p">)</span>
         <span class="n">doc</span><span class="o">.</span><span class="n">to_pdf</span><span class="p">(</span><span class="n">file_output</span><span class="o">=</span><span class="n">pdf_output</span><span class="p">,</span> <span class="n">cleanup</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
-        <span class="c1"># Zip the clean source tree (aux files purged by to_pdf cleanup=True)</span>
-        <span class="n">zip_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span>
-            <span class="n">shutil</span><span class="o">.</span><span class="n">make_archive</span><span class="p">(</span>
-                <span class="n">base_name</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">target_dir</span> <span class="o">/</span> <span class="n">stem</span><span class="p">),</span>
-                <span class="nb">format</span><span class="o">=</span><span class="s2">"zip"</span><span class="p">,</span>
-                <span class="n">root_dir</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">doc_folder</span><span class="p">),</span>
-            <span class="p">)</span>
+        <span class="c1"># Zip the clean source tree (aux files purged by to_pdf cleanup=True),</span>
+        <span class="c1"># minus whatever the optional zipskip file lists</span>
+        <span class="n">zip_path</span> <span class="o">=</span> <span class="n">target_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">stem</span><span class="si">}</span><span class="s2">.zip"</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_zip_with_tqdm</span><span class="p">(</span>
+            <span class="n">src_root</span><span class="o">=</span><span class="n">doc_folder</span><span class="p">,</span>
+            <span class="n">dst_zip</span><span class="o">=</span><span class="n">zip_path</span><span class="p">,</span>
+            <span class="n">skip</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_load_zip_skip</span><span class="p">(</span><span class="n">doc_folder</span><span class="o">=</span><span class="n">doc_folder</span><span class="p">),</span>
         <span class="p">)</span>
 
         <span class="n">note_subfolder</span> <span class="o">=</span> <span class="n">_ASSET_NOTE_SUBFOLDER</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">asset_type</span><span class="p">,</span> <span class="s2">"inputs/documents"</span><span class="p">)</span>
@@ -3822,9 +3874,25 @@
             <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
                 <span class="k">yield</span> <span class="n">path</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_zip_with_tqdm</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">src_root</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">dst_zip</span><span class="p">:</span> <span class="n">Path</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""Write all files from ``src_root`` into ``dst_zip`` with a progress bar."""</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_zip_with_tqdm</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">src_root</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">dst_zip</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">skip</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Write all files from ``src_root`` into ``dst_zip`` with a progress bar.</span>
+
+<span class="sd">        :param src_root: Folder whose contents go to the archive root.</span>
+<span class="sd">        :type src_root: pathlib.Path</span>
+<span class="sd">        :param dst_zip: Output zip path.</span>
+<span class="sd">        :type dst_zip: pathlib.Path</span>
+<span class="sd">        :param skip: Resolved file or folder paths to leave out; a folder</span>
+<span class="sd">            drops everything beneath it.</span>
+<span class="sd">        :type skip: set[pathlib.Path] or None</span>
+<span class="sd">        """</span>
         <span class="n">files</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_iter_files</span><span class="p">(</span><span class="n">src_root</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">skip</span><span class="p">:</span>
+            <span class="n">files</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="n">f</span>
+                <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">files</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">p</span> <span class="ow">in</span> <span class="n">skip</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">resolve</span><span class="p">(),</span> <span class="o">*</span><span class="n">f</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parents</span><span class="p">))</span>
+            <span class="p">]</span>
         <span class="n">total_bytes</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_size</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">files</span><span class="p">)</span>
 
         <span class="k">with</span> <span class="n">tqdm</span><span class="p">(</span><span class="n">total</span><span class="o">=</span><span class="n">total_bytes</span><span class="p">,</span> <span class="n">unit</span><span class="o">=</span><span class="s2">"B"</span><span class="p">,</span> <span class="n">unit_scale</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">bar</span><span class="p">:</span>
