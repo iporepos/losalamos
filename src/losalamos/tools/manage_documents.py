@@ -22,6 +22,50 @@ project directly. Project and branch navigation is handled by the higher-level
   ``D`` delete / ``P`` back / ``Q`` quit.
 - Confirmation: ``ENTER`` or ``y`` to confirm, ``c`` to cancel, ``q`` to quit.
 
+**Skipping files in the source zip**
+
+Building a document also zips its source folder next to the PDF. Heavy
+content kept inside that folder (cached data, raw figure inputs) can be
+left out with an optional ``zipskip`` file at the document folder root,
+named ``zipskip.toml``, ``.yaml``, ``.yml`` or ``.json`` (first found
+wins). It is not shipped with the templates, so add it by hand when needed:
+
+- ``folders`` (*list*, optional) — folders to drop, with everything beneath.
+- ``files`` (*list*, optional) — files to drop.
+
+Entries are glob patterns relative to the document folder; absolute paths
+are accepted, but those outside the folder are ignored. A ``folders`` entry
+only matches folders and a ``files`` entry only files. The ``zipskip`` file
+itself stays in the zip.
+
+.. tab-set::
+
+    .. tab-item:: TOML
+
+        .. code-block:: toml
+
+            folders = ["data/cache", "figures/*/raw"]
+            files   = ["**/*.parquet"]
+
+    .. tab-item:: YAML
+
+        .. code-block:: yaml
+
+            folders:
+              - data/cache
+              - figures/*/raw
+            files:
+              - "**/*.parquet"
+
+    .. tab-item:: JSON
+
+        .. code-block:: json
+
+            {
+              "folders": ["data/cache", "figures/*/raw"],
+              "files":   ["**/*.parquet"]
+            }
+
 """
 
 # IMPORTS

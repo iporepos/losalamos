@@ -156,6 +156,11 @@ _ASSET_METADATA_PATCH_TYPES = ("INVOICE", "RECEIPT", "PROPOSAL", "PREPRINT")
 # shape a journal/arXiv submission wants -- where invoices/reports don't.
 _ASSET_CONDENSED_TYPES = ("PREPRINT",)
 
+# Optional user file at a document folder root listing what the source zip
+# leaves out; first existing extension wins.
+_ZIP_SKIP_STEM = "zipskip"
+_ZIP_SKIP_SUFFIXES = (".toml", ".yaml", ".yml", ".json")
+
 # Human-readable document type labels per language.
 # Keys are BCP-47 language tags (lowercase). Add new languages here.
 _DOC_TYPE_LABELS = {
@@ -2451,6 +2456,52 @@ class Project(FileSys):
                 return m.group(1)
         return "[Version]"
 
+    @classmethod
+    def _load_zip_skip(cls, doc_folder) -> set:
+        """
+        Resolve the optional ``zipskip`` file of a document folder into paths.
+
+        Looks for ``zipskip.toml``, ``.yaml``, ``.yml`` or ``.json`` at the
+        folder root (first found wins). The file holds two optional lists,
+        ``folders`` and ``files``, e.g. in TOML:
+
+        .. code-block:: toml
+
+            folders = ["data/cache", "figures/*/raw"]
+            files = ["**/*.parquet"]
+
+        Entries are glob patterns relative to ``doc_folder``; absolute paths
+        are accepted but ignored when they fall outside it. ``folders``
+        entries only match directories, ``files`` entries only match files.
+
+        :param doc_folder: Root of the document folder.
+        :type doc_folder: pathlib.Path
+        :returns: Resolved paths to leave out of the zip; empty when no
+            ``zipskip`` file exists.
+        :rtype: set[pathlib.Path]
+        """
+        doc_folder = Path(doc_folder).resolve()
+        candidates = [doc_folder / f"{_ZIP_SKIP_STEM}{s}" for s in _ZIP_SKIP_SUFFIXES]
+        config_file = next((c for c in candidates if c.is_file()), None)
+        if config_file is None:
+            return set()
+        config = cls.load_config_file(path=config_file) or {}
+
+        skip = set()
+        for key, is_kind in (("folders", Path.is_dir), ("files", Path.is_file)):
+            for entry in config.get(key, []):
+                pattern = Path(entry)
+                # Path.glob only takes relative patterns
+                if pattern.is_absolute():
+                    try:
+                        pattern = pattern.resolve().relative_to(doc_folder)
+                    except ValueError:
+                        continue  # outside the document folder
+                for match in doc_folder.glob(pattern.as_posix()):
+                    if is_kind(match):
+                        skip.add(match.resolve())
+        return skip
+
     def _build_asset_document(self, asset_type, file_id, subfolder):
         """
         Core build logic for asset documents (invoice, receipt, proposal, etc.).
@@ -2459,7 +2510,8 @@ class Project(FileSys):
         ``\\DocVersion`` via :meth:`_read_doc_version` (dots removed, ``V``
         prefix added), compiles via ``latexmk`` with cleanup, ships the PDF to
         ``{subfolder}/{asset_type}_{project}_{file_id}_{version}.pdf``, zips the
-        clean source tree to the same stem with a ``.zip`` extension, and
+        clean source tree to the same stem with a ``.zip`` extension (honoring
+        an optional ``zipskip`` file, see :meth:`_load_zip_skip`), and
         updates ``asset_file`` in the sidecar note.
 
         :param asset_type: Asset type string in uppercase, e.g. ``"INVOICE"``.
@@ -2493,13 +2545,13 @@ class Project(FileSys):
         doc.load_data(file_data=main_tex)
         doc.to_pdf(file_output=pdf_output, cleanup=True)
 
-        # Zip the clean source tree (aux files purged by to_pdf cleanup=True)
-        zip_path = Path(
-            shutil.make_archive(
-                base_name=str(target_dir / stem),
-                format="zip",
-                root_dir=str(doc_folder),
-            )
+        # Zip the clean source tree (aux files purged by to_pdf cleanup=True),
+        # minus whatever the optional zipskip file lists
+        zip_path = target_dir / f"{stem}.zip"
+        self._zip_with_tqdm(
+            src_root=doc_folder,
+            dst_zip=zip_path,
+            skip=self._load_zip_skip(doc_folder=doc_folder),
         )
 
         note_subfolder = _ASSET_NOTE_SUBFOLDER.get(asset_type, "inputs/documents")
@@ -3258,9 +3310,25 @@ class Project(FileSys):
             if path.is_file():
                 yield path
 
-    def _zip_with_tqdm(self, src_root: Path, dst_zip: Path):
-        """Write all files from ``src_root`` into ``dst_zip`` with a progress bar."""
+    def _zip_with_tqdm(self, src_root: Path, dst_zip: Path, skip=None):
+        """
+        Write all files from ``src_root`` into ``dst_zip`` with a progress bar.
+
+        :param src_root: Folder whose contents go to the archive root.
+        :type src_root: pathlib.Path
+        :param dst_zip: Output zip path.
+        :type dst_zip: pathlib.Path
+        :param skip: Resolved file or folder paths to leave out; a folder
+            drops everything beneath it.
+        :type skip: set[pathlib.Path] or None
+        """
         files = list(self._iter_files(src_root))
+        if skip:
+            files = [
+                f
+                for f in files
+                if not any(p in skip for p in (f.resolve(), *f.resolve().parents))
+            ]
         total_bytes = sum(f.stat().st_size for f in files)
 
         with tqdm(total=total_bytes, unit="B", unit_scale=True) as bar:

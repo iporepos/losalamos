@@ -33,6 +33,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 # External imports
@@ -1573,6 +1574,57 @@ class TestFigures(unittest.TestCase):
             self.assertIn("chennai", self.pj.get_figure_templates())
         finally:
             self.pj.sources = original
+
+
+class TestZipSkip(unittest.TestCase):
+    """The optional zipskip file prunes the document source zip."""
+
+    def setUp(self):
+        self._tmp = Path(tempfile.mkdtemp(prefix="losalamos_zipskip_"))
+        self._doc = self._tmp / "doc"
+        for rel in (
+            "main.tex",
+            "data/cache/a.bin",
+            "data/keep.csv",
+            "figs/x/raw/r.png",
+            "deep/t.parquet",
+            "notes.xlsx",
+        ):
+            path = self._doc / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("x")
+
+    def tearDown(self):
+        shutil.rmtree(self._tmp, ignore_errors=True)
+
+    def _zip_names(self, skip):
+        dst = self._tmp / "out.zip"
+        Project._zip_with_tqdm(
+            Project.__new__(Project), src_root=self._doc, dst_zip=dst, skip=skip
+        )
+        with zipfile.ZipFile(dst) as zf:
+            return sorted(zf.namelist())
+
+    def test_no_zipskip_file_skips_nothing(self):
+        self.assertEqual(Project._load_zip_skip(doc_folder=self._doc), set())
+
+    def test_folders_and_glob_files_are_skipped(self):
+        outside = (self._tmp / "outside.txt").as_posix()
+        absolute = (self._doc / "notes.xlsx").as_posix()
+        (self._doc / "zipskip.toml").write_text(
+            'folders = ["data/cache", "figs/*/raw"]\n'
+            f'files = ["**/*.parquet", "{absolute}", "{outside}"]\n'
+        )
+        skip = Project._load_zip_skip(doc_folder=self._doc)
+        self.assertEqual(
+            self._zip_names(skip=skip),
+            ["data/keep.csv", "main.tex", "zipskip.toml"],
+        )
+
+    def test_kind_mismatch_is_ignored(self):
+        """A file listed under ``folders`` is not skipped."""
+        (self._doc / "zipskip.json").write_text('{"folders": ["notes.xlsx"]}')
+        self.assertEqual(Project._load_zip_skip(doc_folder=self._doc), set())
 
 
 if __name__ == "__main__":
