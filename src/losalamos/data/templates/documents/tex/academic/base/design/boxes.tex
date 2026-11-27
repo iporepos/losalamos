@@ -1,0 +1,54 @@
+% ==============================================================
+% boxes.tex — Academic
+% Same styled boxes as the base, numbered within chapter
+% (Box 2.1, 2.2...) like figures and tables in a report class.
+% ==============================================================
+
+\tcbuselibrary{skins, breakable}
+
+% --------------------------------------------------------------
+% Shared style preset
+\tcbset{
+    boxbasestyle/.style={
+        enhanced,
+        breakable,
+        colback      = AccentColorVeryLight,
+        colbacktitle = AccentColorLight,
+        coltitle     = AccentColor,
+        colframe     = AccentColor,
+        boxrule      = 0.5pt,
+        arc          = 2pt,
+        fonttitle    = \bfseries\sffamily\small,
+        fontupper    = \sffamily\footnotesize,
+        boxsep       = 0mm,
+        top          = 2mm,
+        bottom       = 2mm,
+        left         = 2mm,
+        right        = 2mm,
+        toptitle     = 1mm,
+        bottomtitle  = 1mm,
+    }
+}
+
+% --------------------------------------------------------------
+% boxstory — numbered within chapter, breakable
+% Usage:
+%   \begin{boxstory}{Title}
+%     Content here.
+%   \end{boxstory}
+\newtcolorbox[
+    auto counter,
+    number within = chapter,
+    list inside = lob,
+]{boxstory}[2][]{
+    boxbasestyle,
+    title = {\sffamily Box~\thetcbcounter\quad #2},
+    #1,
+}
+
+% --------------------------------------------------------------
+\newcommand{\notitleheading}[1]{}
+\newcommand{\listofboxes}{%
+    \auxlisttitle{\trListOfBoxes}%
+    \tcblistof[\notitleheading]{lob}{\trListOfBoxes}%
+}

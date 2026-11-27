@@ -1,0 +1,36 @@
+% ==============================================================
+% catalog.tex — Academic
+% Catalog record (ficha catalográfica), back of the title page.
+% Typeset from metadata by default; when \DocCatalogImage is set,
+% the image issued by the institutional library is used instead.
+% ==============================================================
+
+\thispagestyle{frontmatter}
+
+\vspace*{\fill}
+
+\begin{center}
+\ifdefempty{\DocCatalogImage}{%
+    % ----------------------------------------------------------
+    % Typeset record (12.5 x 7.5 cm frame)
+    \fbox{%
+    \begin{minipage}[c][7.5cm][c]{12.5cm}
+        \setstretch{1}\footnotesize\rmfamily
+        \hangindent=8mm
+        \DocAuthorLastName, \DocAuthorName \\[2mm]
+        \hspace*{8mm}\DocTitle\ / \DocAuthor. -- \DocCity, \DocYear. \\
+        \hspace*{8mm}\pageref{LastPage}\,\trPages \\[2mm]
+        \hspace*{8mm}\trAdvisor: \DocAdvisor.
+        \ifdefempty{\DocCoAdvisor}{}{\trCoAdvisor: \DocCoAdvisor.} \\[2mm]
+        \hspace*{8mm}\DocType\ (\DocDegree) -- \DocInstitution, \DocInstitute, \DocProgram, \DocYear. \\[2mm]
+        \hspace*{8mm}\DocCatalogSubjects
+    \end{minipage}%
+    }%
+}{%
+    % ----------------------------------------------------------
+    % Library-issued image
+    \includegraphics[width=12.5cm]{\DocCatalogImage}%
+}
+\end{center}
+
+\clearpage

@@ -18,6 +18,7 @@ Class hierarchy
                 ├── Article         (academic articles)
                 │   ├── PrePrint
                 │   └── PrintArticle
+                ├── Academic        (chapter-based works: theses, dissertations)
                 └── Professional    (professional documents)
                     ├── Report      (standard report; PDF/note → outputs/)
                     ├── Invoice
@@ -2103,6 +2104,21 @@ class PrintArticle(Article):
     VARIANT_TEMPLATE = FOLDER_TEMPLATES_DOCUMENTS / "tex/article/print"
 
 
+class Academic(Essay):
+    """
+    Chapter-based academic work, such as a thesis or a dissertation.
+
+    Built on a ``report`` class with the pre-textual pages that degree
+    works usually require (cover, title page, catalog record, approval
+    page, abstracts and lists) ahead of the chapters. The kind of work
+    is set inside the template by ``\\DocKind`` in
+    ``definitions/metadata.tex`` (``phd``, ``master`` or ``bachelor``),
+    which drives the document type and degree names.
+    """
+
+    VARIANT_TEMPLATE = FOLDER_TEMPLATES_DOCUMENTS / "tex/academic/base"
+
+
 class Professional(Essay):
 
     VARIANT_TEMPLATE = FOLDER_TEMPLATES_DOCUMENTS / "tex/professional/base"
@@ -2286,6 +2302,7 @@ DOCUMENT_TYPES = {
     "contract": Contract,
     "article": Article,
     "preprint": PrePrint,
+    "academic": Academic,
 }
 
 # ***********************************************************************

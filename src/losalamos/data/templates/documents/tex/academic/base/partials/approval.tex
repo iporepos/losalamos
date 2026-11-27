@@ -1,0 +1,49 @@
+% ==============================================================
+% approval.tex — Academic
+% Approval page with the committee signature lines. Members are
+% manual blocks (see definitions/metadata.tex) -- add or remove a
+% \committeemember line to match the committee size.
+% ==============================================================
+
+\thispagestyle{frontmatter}
+
+% --------------------------------------------------------------
+% One signature block
+% Usage: \committeemember{name}{institution}{role}
+\newcommand{\committeemember}[3]{%
+    \vspace{14mm}
+    {\color{RuleColor}\rule{0.7\textwidth}{0.4pt}}\\[1mm]
+    {\bfseries #1}\\
+    #2\\
+    {\itshape #3}\par
+}
+
+\begin{center}
+    \sffamily
+    {\large\bfseries \DocAuthor}
+
+    \vspace{5mm}
+
+    {\setstretch{1.2}\large \DocTitle\par}
+\end{center}
+
+\vspace{5mm}
+
+\begin{adjustwidth}{70mm}{0mm}
+    \small\sffamily \DocNature
+\end{adjustwidth}
+
+\vspace{8mm}
+
+\begin{center}
+    \sffamily\small
+    \trApprovedOn: \DocCity, \DocApprovalDate
+
+    \setstretch{1}
+    \committeemember{\MemberAName}{\MemberAInstitution}{\MemberARole}
+    \committeemember{\MemberBName}{\MemberBInstitution}{\MemberBRole}
+    \committeemember{\MemberCName}{\MemberCInstitution}{\MemberCRole}
+    \committeemember{\MemberDName}{\MemberDInstitution}{\MemberDRole}
+\end{center}
+
+\clearpage

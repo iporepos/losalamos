@@ -1,0 +1,64 @@
+% ==============================================================
+% toc.tex — Academic
+% Table of contents, list of figures and list of tables
+% typography, with a chapter level on top of the base sections.
+% ==============================================================
+
+% --------------------------------------------------------------
+% List titles
+\renewcommand{\cfttoctitlefont}{\LARGE\bfseries\sffamily\color{HeadingColor}}
+\renewcommand{\cftloftitlefont}{\LARGE\bfseries\sffamily\color{HeadingColor}}
+\renewcommand{\cftlottitlefont}{\LARGE\bfseries\sffamily\color{HeadingColor}}
+
+% Rule under list titles, matching numberless chapter headings
+\renewcommand{\cftaftertoctitle}{\par\vspace{-2mm}{\color{RuleColor}\rule{\textwidth}{0.4pt}}}
+
+% LOF and LOT go into the TOC; the hook runs after the title, so
+% the entry points at the list's first page
+\renewcommand{\cftafterloftitle}{%
+  \par\vspace{-2mm}{\color{RuleColor}\rule{\textwidth}{0.4pt}}%
+  \phantomsection\addcontentsline{toc}{chapter}{\listfigurename}%
+  \markboth{\listfigurename}{}%
+}
+\renewcommand{\cftafterlottitle}{%
+  \par\vspace{-2mm}{\color{RuleColor}\rule{\textwidth}{0.4pt}}%
+  \phantomsection\addcontentsline{toc}{chapter}{\listtablename}%
+  \markboth{\listtablename}{}%
+}
+
+% --------------------------------------------------------------
+% TOC entry fonts
+\renewcommand{\cftchapfont}{\bfseries\sffamily}
+\renewcommand{\cftchappagefont}{\bfseries\sffamily}
+
+\renewcommand{\cftsecfont}{\sffamily}
+\renewcommand{\cftsecpagefont}{\sffamily}
+
+\renewcommand{\cftsubsecfont}{\sffamily}
+\renewcommand{\cftsubsecpagefont}{\sffamily}
+
+% --------------------------------------------------------------
+% TOC depth: chapters, sections and subsections
+\setcounter{tocdepth}{2}
+
+% --------------------------------------------------------------
+% TOC dot leaders
+\renewcommand{\cftchapleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftsubsecleader}{\hfill}
+
+% --------------------------------------------------------------
+% TOC spacing
+\setlength{\cftbeforechapskip}{3mm}
+\setlength{\cftbeforesecskip}{0.5mm}
+\setlength{\cftbeforesubsecskip}{0.5mm}
+
+% --------------------------------------------------------------
+% List of Figures
+\renewcommand{\cftfigfont}{\sffamily}
+\renewcommand{\cftfigpagefont}{\sffamily}
+
+% --------------------------------------------------------------
+% List of Tables
+\renewcommand{\cfttabfont}{\sffamily}
+\renewcommand{\cfttabpagefont}{\sffamily}

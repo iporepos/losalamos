@@ -1,6 +1,7 @@
 """
 Unit tests for the Document base class: __str__, load_data, and new().
-Also covers Invoice/Receipt.apply_config and the base no-op.
+Also covers Invoice/Receipt.apply_config, the base no-op, and the
+Academic template layering.
 """
 
 import shutil
@@ -8,7 +9,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from losalamos.documents import Document, Invoice, Receipt
+from losalamos.documents import (
+    DOCUMENT_TYPES,
+    Academic,
+    Document,
+    Invoice,
+    Receipt,
+)
 
 
 class TestDocumentStr(unittest.TestCase):
@@ -524,6 +531,62 @@ class TestReceiptApplyConfig(unittest.TestCase):
             self._tmp / "RECEIPT_test_F002" / "partials" / "services-invoice.tex"
         )
         self.assertFalse(invoice_file.exists())
+
+
+class TestAcademicNew(unittest.TestCase):
+    """Academic.new() layers base + essay + academic into a report-class tree."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = Path(tempfile.mkdtemp(prefix="academic_new_"))
+        cls.doc = Academic(name="Thesis", alias="TH")
+        cls.doc.new(folder=cls._tmp, name="thesis")
+        cls.target = cls._tmp / "thesis"
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls._tmp, ignore_errors=True)
+
+    def _read(self, rel_path):
+        return (self.target / rel_path).read_text(encoding="utf-8")
+
+    def test_registered_in_document_types(self):
+        self.assertIs(DOCUMENT_TYPES["academic"], Academic)
+
+    def test_main_is_report_class(self):
+        self.assertTrue(self.doc.is_main)
+        self.assertIn(r"\documentclass[11pt, oneside]{report}", self._read("main.tex"))
+
+    def test_academic_main_wins_over_essay_main(self):
+        # Essay's main.tex has no title page; only the academic layer does
+        self.assertIn(r"\input{partials/titlepage}", self._read("main.tex"))
+
+    def test_base_files_are_inherited(self):
+        self.assertTrue((self.target / "preamble.tex").is_file())
+        self.assertTrue((self.target / "latexmkrc").is_file())
+
+    def test_front_matter_partials_present(self):
+        for name in ("cover", "titlepage", "catalog", "approval", "abstract"):
+            with self.subTest(partial=name):
+                self.assertTrue((self.target / "partials" / f"{name}.tex").is_file())
+
+    def test_doc_kind_defaults_to_phd(self):
+        self.assertIn(
+            r"\newcommand{\DocKind}{phd}", self._read("definitions/metadata.tex")
+        )
+
+    def test_every_doc_kind_has_type_and_degree_strings(self):
+        translations = self._read("definitions/translations.tex")
+        for kind in ("Phd", "Master", "Bachelor"):
+            with self.subTest(kind=kind):
+                self.assertIn(rf"\newcommand{{\trType{kind}}}", translations)
+                self.assertIn(rf"\newcommand{{\trDegree{kind}}}", translations)
+
+    def test_watermark_checks_isdraft(self):
+        # Regression: the base watermark tested a misspelled \IsDraf
+        watermark = self._read("design/watermark.tex")
+        self.assertIn(r"\ifdefstring{\IsDraft}", watermark)
+        self.assertNotIn(r"\IsDraf}", watermark)
 
 
 if __name__ == "__main__":

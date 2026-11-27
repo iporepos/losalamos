@@ -1,0 +1,26 @@
+% ==============================================================
+% symbols.tex — Academic
+% Symbols grouped by chapter. The optional [A], [B] argument is the
+% group key; \nomgroup below turns each key into a chapter heading.
+% Add one \ifstrequal line per chapter that defines symbols.
+% ==============================================================
+
+% --------------------------------------------------------------
+% Group headings
+\renewcommand\nomgroup[1]{%
+  \item[\bfseries\sffamily
+  \ifstrequal{#1}{A}{\trChapter~2 -- \ChapterATitle}{%
+  \ifstrequal{#1}{B}{\trChapter~3 -- \ChapterBTitle}{}}%
+]}
+
+% --------------------------------------------------------------
+% Chapter A
+\nomenclature[A]{\(H\)}{Hypothesis}
+\nomenclature[A]{\(E\)}{Evidence}
+\nomenclature[A]{\(P\)}{Probability}
+
+% --------------------------------------------------------------
+% Chapter B
+\nomenclature[B]{\(\mu\)}{Mean}
+\nomenclature[B]{\(\sigma^2\)}{Variance}
+\nomenclature[B]{\(Q\)}{Discharge}

@@ -1,0 +1,131 @@
+% ==============================================================
+% metadata.tex — Academic
+% Metadata for a chapter-based academic work (thesis, dissertation).
+% Short fields live here; long prose (acknowledgements, abstracts)
+% lives in frontmatter/ so this file stays a clean list of values.
+% ==============================================================
+
+% --------------------------------------------------------------
+% Draft mode
+\newcommand{\IsDraft}{false}
+
+% --------------------------------------------------------------
+% Line numbers on chapter pages ("true"/"false") -- handy for
+% committee reviews, off for the final deposit
+\newcommand{\ShowLineNumbers}{true}
+
+% --------------------------------------------------------------
+% Document kind: phd, master or bachelor. Sets \DocType and
+% \DocDegree from the matching strings in translations.tex
+\newcommand{\DocKind}{phd}
+
+% --------------------------------------------------------------
+% Content
+\newcommand{\DocTitle}{[Thesis Title: A Long and Descriptive Title Spanning More Than One Line]}
+\newcommand{\DocSubtitle}{}
+\newcommand{\DocKeywords}{[Keyword One]; [Keyword Two]; [Keyword Three]}
+\newcommand{\DocKeywordsAlt}{[Palavra-chave Um]; [Palavra-chave Dois]; [Palavra-chave Três]}
+
+% --------------------------------------------------------------
+% Authorship
+\newcommand{\DocAuthorName}{[Author First Names]}
+\newcommand{\DocAuthorLastName}{[Author Last Name]}
+\newcommand{\DocAuthor}{\DocAuthorName\ \DocAuthorLastName}
+
+% --------------------------------------------------------------
+% Institution
+\newcommand{\DocInstitution}{[University Name]}
+\newcommand{\DocInstitute}{[Institute or Faculty Name]}
+\newcommand{\DocProgram}{[Graduate Program in Something]}
+
+% Institution logo on the cover -- leave empty to hide it
+\newcommand{\DocLogo}{images/logo.png}
+
+% --------------------------------------------------------------
+% Type and degree, resolved from \DocKind. An unknown kind prints
+% a visible placeholder instead of failing the build
+\ifdefstring{\DocKind}{phd}{%
+    \newcommand{\DocType}{\trTypePhd}
+    \newcommand{\DocDegree}{\trDegreePhd}
+}{}
+\ifdefstring{\DocKind}{master}{%
+    \newcommand{\DocType}{\trTypeMaster}
+    \newcommand{\DocDegree}{\trDegreeMaster}
+}{}
+\ifdefstring{\DocKind}{bachelor}{%
+    \newcommand{\DocType}{\trTypeBachelor}
+    \newcommand{\DocDegree}{\trDegreeBachelor}
+}{}
+\providecommand{\DocType}{[Unknown kind: \DocKind]}
+\providecommand{\DocDegree}{[Unknown kind: \DocKind]}
+
+% --------------------------------------------------------------
+% Nature statement printed on the title page and on the
+% approval page
+\newcommand{\DocNature}{\DocType\ submitted to the \DocProgram\ of the \DocInstitution, in partial fulfillment of the requirements for the degree of \DocDegree.}
+
+% --------------------------------------------------------------
+% Supervision -- leave \DocCoAdvisor empty to hide it
+\newcommand{\DocAdvisor}{Prof. Dr. [Advisor Name]}
+\newcommand{\DocCoAdvisor}{Prof. Dr. [Co-advisor Name]}
+
+% --------------------------------------------------------------
+% Committee
+% Manual blocks (MemberA..MemberD), same approach as the Article
+% authors: add/remove blocks here and mirror the change in
+% partials/approval.tex. MemberA is usually the advisor.
+\newcommand{\MemberAName}{\DocAdvisor}
+\newcommand{\MemberAInstitution}{\DocInstitution}
+\newcommand{\MemberARole}{\trAdvisor}
+
+\newcommand{\MemberBName}{Prof. Dr. [Examiner B Name]}
+\newcommand{\MemberBInstitution}{[Examiner B Institution]}
+\newcommand{\MemberBRole}{\trExaminer}
+
+\newcommand{\MemberCName}{Prof. Dr. [Examiner C Name]}
+\newcommand{\MemberCInstitution}{[Examiner C Institution]}
+\newcommand{\MemberCRole}{\trExaminer}
+
+\newcommand{\MemberDName}{Prof. Dr. [Examiner D Name]}
+\newcommand{\MemberDInstitution}{[Examiner D Institution]}
+\newcommand{\MemberDRole}{\trExaminer}
+
+% --------------------------------------------------------------
+% Context
+\newcommand{\DocCity}{[City]}
+\newcommand{\DocYear}{\the\year}
+\newcommand{\DocDate}{\DTMtoday}
+\newcommand{\DocApprovalDate}{[Month Day, Year]}
+
+% --------------------------------------------------------------
+% Front matter extras
+\newcommand{\DocDedication}{To [someone], for [something].}
+\newcommand{\DocEpigraphQuote}{Our mistake is not that we take our theories too seriously, but that we do not take them seriously enough.}
+\newcommand{\DocEpigraphAuthor}{Steven Weinberg}
+\newcommand{\DocRepository}{https://doi.org/10.5281/zenodo.0000000}
+
+% --------------------------------------------------------------
+% Catalog record (ficha catalográfica) -- leave \DocCatalogImage
+% empty to typeset the record from metadata; set it to an image
+% path to use the record issued by the institutional library
+\newcommand{\DocCatalogImage}{}
+\newcommand{\DocCatalogSubjects}{1. [Subject one]. 2. [Subject two]. 3. [Subject three].}
+
+% --------------------------------------------------------------
+% Chapter titles -- reused by chapter files and by the grouped
+% list of symbols (definitions/symbols.tex)
+\newcommand{\ChapterIntroTitle}{Introduction}
+\newcommand{\ChapterATitle}{[Theoretical Chapter Title]}
+\newcommand{\ChapterBTitle}{[Applied Chapter Title]}
+\newcommand{\ChapterConclusionTitle}{Conclusion}
+
+% --------------------------------------------------------------
+% Identifiers
+\newcommand{\DocFileID}{[File ID]}
+\newcommand{\DocVersion}{[Version]}
+
+% --------------------------------------------------------------
+% Draft watermark
+\ifdefstring{\IsDraft}{true}{
+    \usepackage{draftwatermark}
+}{}

@@ -1,0 +1,15 @@
+% ==============================================================
+% los.tex — Academic
+% nomencl opens the list with its own heading (via tocbasic, its
+% default), which in a report class is a \chapter* -- a second new
+% page under the one already opened by \auxlisttitle. Strip that
+% heading so \auxlisttitle is the only one.
+% ==============================================================
+\makeatletter
+\patchcmd{\thenomenclature}{\tocbasic@listhead{\list@fname}}{}{}{\PackageWarning{academic}{nomencl heading patch failed}}
+\makeatother
+
+\clearpage
+\auxlisttitle{\trSymbols}
+\printnomenclature
+\newpage

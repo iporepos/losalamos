@@ -1,0 +1,89 @@
+% ==============================================================
+% SET DOCUMENT CLASS
+\documentclass[11pt, oneside]{report}
+
+% ==============================================================
+% PREAMBLE
+\input{preamble}
+
+% ==============================================================
+% DOCUMENT
+\begin{document}
+
+% ==============================================================
+% PRE-TEXTUAL PAGES (roman numbering)
+
+% --------------------------------------------------------------
+% Cover (not numbered)
+\input{partials/cover}
+
+\pagestyle{frontmatter}
+\pagenumbering{roman}
+
+% --------------------------------------------------------------
+% Title page, catalog record and approval
+\input{partials/titlepage}
+\input{partials/catalog}
+\input{partials/approval}
+
+% --------------------------------------------------------------
+% Source code note
+\input{partials/source}
+
+% --------------------------------------------------------------
+% Dedication, acknowledgements and epigraph
+\input{partials/dedication}
+\input{partials/acknowledgements}
+\input{partials/epigraph}
+
+% --------------------------------------------------------------
+% Abstracts
+\input{partials/abstract}
+\input{partials/abstract_alt}
+
+% --------------------------------------------------------------
+% Lists
+\input{partials/lof}
+\input{partials/lot}
+\input{partials/lob}
+\input{partials/loa}
+\input{partials/los}
+
+% --------------------------------------------------------------
+% Table of contents (TOC)
+\input{partials/toc}
+
+% ==============================================================
+% TEXTUAL PAGES (arabic numbering)
+\pagestyle{body}
+\pagenumbering{arabic}
+
+% --------------------------------------------------------------
+% Line numbers (toggle in definitions/metadata.tex)
+\ifdefstring{\ShowLineNumbers}{true}{%
+    \linenumbers
+    \modulolinenumbers[5]
+}{}
+
+% --------------------------------------------------------------
+% Chapters
+\input{content}
+
+\nolinenumbers
+
+% ==============================================================
+% POST-TEXTUAL PAGES
+
+% --------------------------------------------------------------
+% Glossary
+\input{partials/glo}
+
+% --------------------------------------------------------------
+% References
+\input{partials/refs}
+
+% --------------------------------------------------------------
+% Appendix
+\input{appendix}
+
+\end{document}

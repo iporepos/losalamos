@@ -1,0 +1,41 @@
+% ==============================================================
+% Input Appendix configuration
+\input{partials/appx}
+
+% ==============================================================
+% Appendix A
+% ==============================================================
+\chapter{Supplementary Data} \label{app:data}
+
+This is \Cref{app:data}. Chapters become letters after \texttt{\textbackslash appendix}, and floats follow the A.1 pattern.
+
+\lipsum[1]
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.6\linewidth]{example-image-golden}
+\caption[Supplementary figure]{
+    \textbf{Supplementary figure.}
+    Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+}
+\label{fig:app:example}
+\end{figure}
+
+\lipsum[2]
+
+% ==============================================================
+% Appendix B
+% ==============================================================
+\chapter{Code Listings} \label{app:listings}
+
+\lipsum[1]
+
+\begin{lstlisting}[caption={Example function}, label={lst:app:example}]
+def compute(x: float) -> float:
+    """Compute the square root safely."""
+    if x < 0:
+        raise ValueError(f"Expected non-negative, got {x}")
+    return x ** 0.5
+\end{lstlisting}
+
+\Cref{lst:app:example} is a listing inside an appendix.

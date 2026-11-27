@@ -1,0 +1,55 @@
+% ==============================================================
+% page.tex — Academic
+% Three page styles:
+%   body         body pages, chapter header + page number
+%   plain        chapter opening pages (set by \chapter), number only
+%   frontmatter  pre-textual pages, number only, no rules
+% Each is a named style: activating one fancypagestyle rewrites
+% the shared fancy fields, so plain \pagestyle{fancy} would not
+% survive a switch to frontmatter and back.
+% ==============================================================
+
+\fancyhfoffset[L]{0mm}    % header/footer aligned with the text margin, like the headings
+\fancyhfoffset[R]{0mm}
+
+% --------------------------------------------------------------
+% Chapter opening pages
+\fancypagestyle{plain}{%
+  \fancyhf{}
+  \fancyfoot[C]{\sffamily\scriptsize{\FooterCenter}}
+  \renewcommand{\headrulewidth}{0pt}
+  \renewcommand{\footrulewidth}{0pt}
+}
+
+% --------------------------------------------------------------
+% Front matter pages
+\fancypagestyle{frontmatter}{%
+  \fancyhf{}
+  \fancyfoot[C]{\sffamily\scriptsize{\thepage}}
+  \renewcommand{\headrulewidth}{0pt}
+  \renewcommand{\footrulewidth}{0pt}
+}
+
+% --------------------------------------------------------------
+% Body pages
+\fancypagestyle{body}{%
+  \fancyhf{}
+  % ----------- header -----------
+  \fancyhead[L]{\sffamily\scriptsize{\HeaderLeft}}
+  \fancyhead[R]{\sffamily\scriptsize{\HeaderRight}}
+  \renewcommand{\headrulewidth}{0.4pt}
+  % ----------- footer -----------
+  \fancyfoot[L]{\sffamily\scriptsize{\FooterLeft}}
+  \fancyfoot[C]{\sffamily\scriptsize{\FooterCenter}}
+  \fancyfoot[R]{\sffamily\scriptsize{\FooterRight}}
+  \renewcommand{\footrulewidth}{0.2pt}
+}
+
+\pagestyle{body}
+
+% --------------------------------------------------------------
+% Marks: header shows "N. Chapter title" (or "A. ..." in the
+% appendix); sections leave it untouched. Must come after
+% \pagestyle{fancy}, which installs its own uppercase marks.
+\renewcommand{\chaptermark}[1]{\markboth{\thechapter.\ #1}{}}
+\renewcommand{\sectionmark}[1]{}

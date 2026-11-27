@@ -1,0 +1,80 @@
+% ==============================================================
+% titles.tex — Academic
+% Chapter-level heading formatting on top of the base section
+% styles. Heading color is driven by HeadingColor (colors.tex).
+% ==============================================================
+
+% --------------------------------------------------------------
+% Chapter: small label line, large title, thin rule
+\titleformat{\chapter}[display]
+  {\sffamily\color{HeadingColor}}
+  {\normalsize\MakeUppercase{\chaptertitlename}\ \thechapter}
+  {2mm}
+  {\LARGE\bfseries}
+  [{\color{RuleColor}\titlerule[0.4pt]}]
+
+% Unnumbered chapters (lists, references): title and rule only
+\titleformat{name=\chapter, numberless}[display]
+  {\sffamily\color{HeadingColor}}
+  {}
+  {0mm}
+  {\LARGE\bfseries}
+  [{\color{RuleColor}\titlerule[0.4pt]}]
+
+% --------------------------------------------------------------
+% Sections (flush with the text margin, see design/spaces.tex)
+\titleformat{\section}
+  {\bfseries\sffamily\Large\color{HeadingColor}}
+  {\makebox[10mm][l]{\thesection}}{2mm}{}
+
+\titleformat{\subsection}
+  {\bfseries\sffamily\large\color{HeadingColor}}
+  {\makebox[10mm][l]{\thesubsection}}{2mm}{}
+
+\titleformat{\subsubsection}
+  {\sffamily\normalsize\color{HeadingColor}}
+  {\makebox[12mm][l]{\thesubsubsection}}{2mm}{}
+
+\titleformat{\paragraph}[runin]
+  {\bfseries\sffamily\normalsize\color{HeadingColor}}
+  {}{0mm}{}[.]
+
+% --------------------------------------------------------------
+% Shared heading for auxiliary lists (Boxes, Acronyms, Symbols,
+% Glossary, References). Chapter-level here, so each list opens
+% a new page, lands in the TOC and sets the running header.
+\newcommand{\auxlisttitle}[1]{%
+  \chapter*{#1}%
+  \phantomsection
+  \addcontentsline{toc}{chapter}{#1}%
+  \markboth{#1}{#1}%
+}
+
+% --------------------------------------------------------------
+% Front matter heading: centered, no TOC entry
+\newcommand{\frontmattertitle}[1]{%
+  \begin{center}
+    {\Large\sffamily\bfseries\color{HeadingColor} #1}
+  \end{center}
+  \vspace{5mm}
+}
+
+% --------------------------------------------------------------
+% Chapter cover: full page with an image and a short vignette,
+% placed right before \chapter
+% Usage: \chaptercover{image-file}{vignette text}
+\newcommand{\chaptercover}[2]{%
+  \clearpage
+  \nolinenumbers
+  \thispagestyle{frontmatter}%
+  \vspace*{30mm}
+  \begin{center}
+    \includegraphics[width=0.7\textwidth]{#1}
+  \end{center}
+  \vspace{10mm}
+  \begin{adjustwidth}{15mm}{15mm}
+    \noindent {\small\sffamily #2}
+  \end{adjustwidth}
+  \clearpage
+  \ifdefstring{\ShowLineNumbers}{true}{\linenumbers}{}%
+}

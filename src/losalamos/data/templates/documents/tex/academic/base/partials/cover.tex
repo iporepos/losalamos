@@ -1,0 +1,45 @@
+% ==============================================================
+% cover.tex — Academic
+% Institutional cover: logo and institution block on top, author
+% and title in the middle, city and year at the bottom. Not numbered.
+% ==============================================================
+
+\thispagestyle{empty}
+
+\begin{center}
+    \sffamily
+
+    % ----------------------------------------------------------
+    % Logo (optional)
+    \ifdefempty{\DocLogo}{}{%
+        \includegraphics[height=25mm, keepaspectratio]{\DocLogo}\\[6mm]
+    }
+
+    % ----------------------------------------------------------
+    % Institution block
+    {\large \DocInstitution}\\[1mm]
+    {\large \DocInstitute}\\[1mm]
+    {\normalsize \DocProgram}
+
+    \vspace*{\fill}
+
+    % ----------------------------------------------------------
+    % Author
+    {\large\bfseries \DocAuthor}
+
+    \vspace{30mm}
+
+    % ----------------------------------------------------------
+    % Title
+    {\setstretch{1.4}\LARGE\bfseries\color{HeadingColor} \DocTitle\par}
+    \ifdefempty{\DocSubtitle}{}{\vspace{4mm}{\large \DocSubtitle\par}}
+
+    \vspace*{\fill}
+
+    % ----------------------------------------------------------
+    % Place and year
+    {\large \DocCity}\\[1mm]
+    {\large \DocYear}
+\end{center}
+
+\clearpage

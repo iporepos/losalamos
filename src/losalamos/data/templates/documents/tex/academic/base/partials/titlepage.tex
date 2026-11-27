@@ -1,0 +1,44 @@
+% ==============================================================
+% titlepage.tex — Academic
+% Title page (folha de rosto): author, title, the formal nature
+% statement indented to the right, supervision, city and year.
+% ==============================================================
+
+\thispagestyle{frontmatter}
+
+\begin{center}
+    \sffamily
+    {\large \DocAuthor}
+
+    \vspace{40mm}
+
+    {\setstretch{1.4}\Large\bfseries \DocTitle\par}
+\end{center}
+
+\vspace{20mm}
+
+% --------------------------------------------------------------
+% Nature statement
+\begin{adjustwidth}{70mm}{0mm}
+    \small\sffamily \DocNature
+\end{adjustwidth}
+
+\vspace{10mm}
+
+% --------------------------------------------------------------
+% Supervision
+\begin{adjustwidth}{70mm}{0mm}
+    \small\sffamily
+    \trAdvisor: \DocAdvisor
+    \ifdefempty{\DocCoAdvisor}{}{\\ \trCoAdvisor: \DocCoAdvisor}
+\end{adjustwidth}
+
+\vspace*{\fill}
+
+\begin{center}
+    \sffamily
+    {\large \DocCity}\\[1mm]
+    {\large \DocYear}
+\end{center}
+
+\clearpage

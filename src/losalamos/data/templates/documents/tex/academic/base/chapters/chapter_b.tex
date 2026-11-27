@@ -1,0 +1,76 @@
+\chapter{\ChapterBTitle} \label{chap:b}
+
+\lipsum[1]
+
+\section{Study area} \label{sec:b:area}
+
+\lipsum[2] Terrain data were processed with \acrshort{gdal}.
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\textwidth]{example-image-16x9}
+\caption[Study area]{
+    \textbf{Study area.}
+    Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
+    \;\textbf{a}\;---\;Ut enim ad minim veniam, quis nostrud exercitation.
+    \;\textbf{b}\;---\;Duis aute irure dolor in reprehenderit in voluptate.
+}
+\label{fig:b:area}
+\end{figure}
+
+\lipsum[3]
+
+\section{Methods} \label{sec:b:methods}
+
+\lipsum[4]
+
+The sample mean and variance of the discharge $Q$ are
+
+\begin{align}
+    \label{eq:mean}
+    \mu &= \frac{1}{n} \sum_{i=1}^{n} Q_i, \\
+    \label{eq:variance}
+    \sigma^2 &= \frac{1}{n} \sum_{i=1}^{n} (Q_i - \mu)^2.
+\end{align}
+
+\lipsum[5]
+
+\section{Results} \label{sec:b:results}
+
+\lipsum[6]
+
+\begin{table}[h!]
+\centering
+\begin{threeparttable}
+\footnotesize
+\sffamily
+\caption[Summary statistics by scenario]{
+    \textbf{Summary statistics by scenario.}
+    Values are reported as mean $\pm$ standard deviation.
+}
+\label{tbl:b:summary}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l c c c c}
+\toprule
+\textbf{Scenario} & \textbf{N} & \textbf{Mean} & \textbf{SD} & \textbf{$p$-value} \\
+\midrule
+Baseline     & 24 & 12.4 & 1.8 & --                \\
+Conservation & 22 & 15.1 & 2.1 & 0.012\tnote{a}    \\
+Restoration  & 25 & 18.7 & 2.4 & $<0.001$\tnote{a} \\
+\bottomrule
+\end{tabular*}
+\begin{tablenotes}
+\footnotesize
+\item[a] Compared to baseline, two-tailed $t$-test.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\lipsum[7-8]
+
+\begin{amdnote}
+    Results in \Cref{tbl:b:summary} use the estimators of \Cref{eq:mean,eq:variance}.
+\end{amdnote}
+
+\section{Discussion} \label{sec:b:discussion}
+
+\lipsum[9-11]

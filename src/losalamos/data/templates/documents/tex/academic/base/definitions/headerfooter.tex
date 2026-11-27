@@ -1,0 +1,16 @@
+% ==============================================================
+% headerfooter.tex — Academic
+% Running header follows the current chapter (see design/page.tex
+% for how \leftmark is set); page number centered in the footer.
+% ==============================================================
+
+% --------------------------------------------------------------
+% Header
+\newcommand{\HeaderLeft}{\nouppercase{\leftmark}}
+\newcommand{\HeaderRight}{\DocAuthorLastName\ (\DocYear)}
+
+% --------------------------------------------------------------
+% Footer
+\newcommand{\FooterLeft}{}
+\newcommand{\FooterCenter}{\thepage}
+\newcommand{\FooterRight}{}
