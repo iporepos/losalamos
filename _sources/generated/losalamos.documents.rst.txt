@@ -15,6 +15,7 @@
 
    .. autosummary::
    
+      Academic
       Agreement
       Article
       Contract

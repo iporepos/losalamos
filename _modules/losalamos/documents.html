@@ -433,6 +433,7 @@
 <span class="sd">                ├── Article         (academic articles)</span>
 <span class="sd">                │   ├── PrePrint</span>
 <span class="sd">                │   └── PrintArticle</span>
+<span class="sd">                ├── Academic        (chapter-based works: theses, dissertations)</span>
 <span class="sd">                └── Professional    (professional documents)</span>
 <span class="sd">                    ├── Report      (standard report; PDF/note → outputs/)</span>
 <span class="sd">                    ├── Invoice</span>
@@ -2587,6 +2588,24 @@
 
 
 
+<div class="viewcode-block" id="Academic">
+<a class="viewcode-back" href="../../generated/losalamos.documents.html#losalamos.documents.Academic">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">Academic</span><span class="p">(</span><span class="n">Essay</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Chapter-based academic work, such as a thesis or a dissertation.</span>
+
+<span class="sd">    Built on a ``report`` class with the pre-textual pages that degree</span>
+<span class="sd">    works usually require (cover, title page, catalog record, approval</span>
+<span class="sd">    page, abstracts and lists) ahead of the chapters. The kind of work</span>
+<span class="sd">    is set inside the template by ``\\DocKind`` in</span>
+<span class="sd">    ``definitions/metadata.tex`` (``phd``, ``master`` or ``bachelor``),</span>
+<span class="sd">    which drives the document type and degree names.</span>
+<span class="sd">    """</span>
+
+    <span class="n">VARIANT_TEMPLATE</span> <span class="o">=</span> <span class="n">FOLDER_TEMPLATES_DOCUMENTS</span> <span class="o">/</span> <span class="s2">"tex/academic/base"</span></div>
+
+
+
 <div class="viewcode-block" id="Professional">
 <a class="viewcode-back" href="../../generated/losalamos.documents.html#losalamos.documents.Professional">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">Professional</span><span class="p">(</span><span class="n">Essay</span><span class="p">):</span>
@@ -2797,6 +2816,7 @@
     <span class="s2">"contract"</span><span class="p">:</span> <span class="n">Contract</span><span class="p">,</span>
     <span class="s2">"article"</span><span class="p">:</span> <span class="n">Article</span><span class="p">,</span>
     <span class="s2">"preprint"</span><span class="p">:</span> <span class="n">PrePrint</span><span class="p">,</span>
+    <span class="s2">"academic"</span><span class="p">:</span> <span class="n">Academic</span><span class="p">,</span>
 <span class="p">}</span>
 
 <span class="c1"># ***********************************************************************</span>
