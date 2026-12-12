@@ -250,9 +250,7 @@ def _expected_outputs(row: dict) -> list[Path]:
         variants = FigureSVG.resolve_variants(params=params)
     except (OSError, ValueError, KeyError):
         return []
-    return [
-        FigureSVG.get_output_file(file_svg=file_svg, variant=v) for v in variants
-    ]
+    return [FigureSVG.get_output_file(file_svg=file_svg, variant=v) for v in variants]
 
 
 def _print_figure_info(row: dict) -> None:
