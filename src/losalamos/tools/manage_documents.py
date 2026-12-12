@@ -18,8 +18,10 @@ project directly. Project and branch navigation is handled by the higher-level
 
 **Navigation**
 
-- Home page: ``A`` add / ``E`` edit / ``B`` build / ``V`` view PDF /
-  ``D`` delete / ``P`` back / ``Q`` quit.
+- Project page: a number opens that document / ``A`` add / ``P`` back /
+  ``Q`` quit.
+- Document page: ``E`` edit / ``B`` build / ``V`` view PDF / ``C`` clean /
+  ``R`` reset / ``D`` delete / ``P`` back / ``Q`` quit.
 - Confirmation: ``ENTER`` or ``y`` to confirm, ``c`` to cancel, ``q`` to quit.
 
 **Skipping files in the source zip**
@@ -131,6 +133,22 @@ _BUILD_METHOD = {
     "PROPOSAL": "build_proposal",
     "REPORT": "build_report",
     "PREPRINT": "build_preprint",
+}
+
+# latexmk leftovers ignored when checking if the source is newer than the PDF
+_AUX_SUFFIXES = {
+    ".aux",
+    ".log",
+    ".fls",
+    ".fdb_latexmk",
+    ".out",
+    ".toc",
+    ".bbl",
+    ".blg",
+    ".bcf",
+    ".xml",
+    ".xdv",
+    ".gz",
 }
 
 
@@ -276,34 +294,52 @@ def _print_project_info(pj) -> None:
     print()
 
 
-def _pick_document(doc_df, label: str = "Select document") -> dict | None:
-    """
-    Prompt the user to select a document from *doc_df*.
+def _list_pdfs(pj, row: dict) -> list[Path]:
+    """List compiled PDF versions of a document, sorted so the latest is last."""
+    asset_type = str(row["asset_type"]).upper()
+    pdf_subfolder = _PDF_SUBFOLDER.get(asset_type, "inputs/documents")
+    pdf_dir = Path(pj.folder_root) / pdf_subfolder
+    return sorted(pdf_dir.glob(f"{row['name']}_V*.pdf"), key=lambda p: p.name)
 
-    :param doc_df: DataFrame returned by :meth:`~losalamos.Project.get_assets`.
-    :param label: Prompt label.
-    :returns: Row dict of the selected document, or ``None`` to cancel.
-    :raises _Quit: When the user enters ``q``.
-    """
-    if doc_df.empty:
-        print(get_message("No documents available."))
-        return None
 
-    while True:
-        choice = input(
-            f"  {label}  [1-{len(doc_df)} / ENTER=cancel / q=quit]: "
-        ).strip()
-        if choice.lower() == "q":
-            raise _Quit()
-        if choice == "":
-            return None
-        try:
-            idx = int(choice) - 1
-            if 0 <= idx < len(doc_df):
-                return doc_df.iloc[idx].to_dict()
-            print(f"  Out of range (1–{len(doc_df)}). Try again.\n")
-        except ValueError:
-            print("  Enter a number.\n")
+def _source_is_newer(doc_folder: Path, pdf: Path) -> bool:
+    """
+    Check if any source file was modified after *pdf* was compiled.
+
+    The compiled PDF keeps its compile-time mtime (copied with
+    :func:`shutil.copy2`), so it is comparable to the source files.
+    latexmk leftovers and the in-folder ``main.pdf`` are ignored.
+    """
+    pdf_mtime = pdf.stat().st_mtime
+    for f in doc_folder.rglob("*"):
+        if not f.is_file() or f.suffix.lower() in _AUX_SUFFIXES:
+            continue
+        if f.parent == doc_folder and f.name == "main.pdf":
+            continue
+        if f.stat().st_mtime > pdf_mtime:
+            return True
+    return False
+
+
+def _print_document_info(pj, row: dict) -> None:
+    """Print source folder and latest PDF status for a document."""
+    try:
+        doc_folder = pj._locate_document_source(name=row["name"])
+    except FileNotFoundError:
+        doc_folder = None
+    pdfs = _list_pdfs(pj=pj, row=row)
+
+    source = str(doc_folder) if doc_folder is not None else "not found"
+    print(f"  {'Source':<12}: {source}")
+    if pdfs:
+        print(f"  {'PDF':<12}: {pdfs[-1].name}  (latest of {len(pdfs)})")
+        if doc_folder is not None and _source_is_newer(
+            doc_folder=doc_folder, pdf=pdfs[-1]
+        ):
+            print(get_warning("Source modified after latest PDF — rebuild?"))
+    else:
+        print(f"  {'PDF':<12}: none — build first")
+    print()
 
 
 def _confirm(prompt: str = "Confirm?") -> bool:
@@ -372,14 +408,9 @@ def _action_add(pj) -> None:
     print(get_message(f"{asset_type} created."))
 
 
-def _action_edit(pj, doc_df) -> None:
+def _action_edit(pj, row: dict) -> None:
     """Interactive edit-document flow: open the TeX folder in the file explorer."""
     heading_subsection("Edit document")
-    _print_documents(doc_df)
-    row = _pick_document(doc_df=doc_df)
-    if row is None:
-        return
-
     name = row["name"]
     try:
         doc_folder = pj._locate_document_source(name=name)
@@ -427,20 +458,11 @@ def _pick_pdf_version(candidates: list) -> "Path | None":
             print("  Enter a number.\n")
 
 
-def _action_view(pj, doc_df) -> None:
+def _action_view(pj, row: dict) -> None:
     """Interactive view-PDF flow: list all compiled versions and open the selected one."""
     heading_subsection("View PDF")
-    _print_documents(doc_df)
-    row = _pick_document(doc_df=doc_df)
-    if row is None:
-        return
-
-    asset_type = str(row["asset_type"]).upper()
     name = row["name"]
-    pdf_subfolder = _PDF_SUBFOLDER.get(asset_type, "inputs/documents")
-    doc_dir = Path(pj.folder_root) / pdf_subfolder
-
-    candidates = sorted(doc_dir.glob(f"{name}_V*.pdf"), key=lambda p: p.name)
+    candidates = _list_pdfs(pj=pj, row=row)
 
     if not candidates:
         print()
@@ -456,14 +478,9 @@ def _action_view(pj, doc_df) -> None:
     webbrowser.open(pdf.as_uri())
 
 
-def _action_build(pj, doc_df) -> None:
+def _action_build(pj, row: dict) -> None:
     """Interactive build-document flow: compile to PDF."""
     heading_subsection("Build document")
-    _print_documents(doc_df)
-    row = _pick_document(doc_df=doc_df)
-    if row is None:
-        return
-
     asset_type = str(row["asset_type"]).upper()
     file_id = row["asset_id"]
 
@@ -489,30 +506,24 @@ def _action_build(pj, doc_df) -> None:
     print(get_message(f"Source  : {zip_path}"))
 
 
-def _action_delete(pj, doc_df) -> None:
+def _action_delete(pj, row: dict) -> bool:
     """
     Interactive delete-document flow.
 
     Removes the document TeX folder and any compiled PDFs. The sidecar
     asset note is kept as a tombstone so the asset ID is never reused.
+
+    :returns: ``True`` when the document was deleted.
     """
     heading_subsection("Delete document")
-    _print_documents(doc_df)
-    row = _pick_document(doc_df=doc_df)
-    if row is None:
-        return
-
     name = row["name"]
     try:
         doc_folder = pj._locate_document_source(name=name)
     except FileNotFoundError:
         print(get_warning(f"Folder not found for '{name}'"))
-        return
+        return False
 
-    asset_type = str(row["asset_type"]).upper()
-    pdf_subfolder = _PDF_SUBFOLDER.get(asset_type, "inputs/documents")
-    local_pdf_dir = Path(pj.folder_root) / pdf_subfolder
-    pdfs = sorted(local_pdf_dir.glob(f"{name}_V*.pdf"))
+    pdfs = _list_pdfs(pj=pj, row=row)
 
     print()
     print(get_message(f"Delete  : {doc_folder}"))
@@ -523,7 +534,7 @@ def _action_delete(pj, doc_df) -> None:
 
     if not _confirm(prompt="Confirm delete? This cannot be undone."):
         print(get_message("Cancelled."))
-        return
+        return False
 
     try:
         shutil.rmtree(str(doc_folder))
@@ -535,14 +546,15 @@ def _action_delete(pj, doc_df) -> None:
                 "Close any file explorer windows or PDF viewers inside that folder and try again."
             )
         )
-        return
+        return False
     for pdf in pdfs:
         pdf.unlink()
 
     print(get_message(f"Deleted : {name}"))
+    return True
 
 
-def _action_reset(pj, doc_df) -> None:
+def _action_reset(pj, row: dict) -> None:
     """
     Interactive reset-document flow: erase the TeX folder and recreate from template.
 
@@ -550,11 +562,6 @@ def _action_reset(pj, doc_df) -> None:
     edits inside the document folder are permanently lost.
     """
     heading_subsection("Reset document")
-    _print_documents(doc_df)
-    row = _pick_document(doc_df=doc_df)
-    if row is None:
-        return
-
     name = row["name"]
     asset_type = str(row["asset_type"]).upper()
 
@@ -626,14 +633,9 @@ def _action_reset(pj, doc_df) -> None:
     print(get_message(f"Reset   : {name}"))
 
 
-def _action_clean(pj, doc_df) -> None:
+def _action_clean(pj, row: dict) -> None:
     """Interactive clean-document flow: remove latexmk auxiliary files."""
     heading_subsection("Clean document")
-    _print_documents(doc_df)
-    row = _pick_document(doc_df=doc_df)
-    if row is None:
-        return
-
     name = row["name"]
     asset_type = str(row["asset_type"]).upper()
 
@@ -670,12 +672,55 @@ def _action_clean(pj, doc_df) -> None:
     print(get_message("Auxiliary files removed."))
 
 
+def _document_home(pj, row: dict) -> str:
+    """
+    Document page loop: document-level actions on a single document.
+
+    :param pj: Loaded project.
+    :param row: Document row dict from :meth:`~losalamos.Project.get_assets`.
+    :returns: ``"quit"`` to exit the tool or ``"back"`` to return to the
+        project page (also returned after a successful delete).
+    """
+    asset_type = str(row["asset_type"]).upper()
+    while True:
+        heading_subsection(f"{row['asset_id']}  —  {row['name']}  ({asset_type})")
+        _print_document_info(pj=pj, row=row)
+
+        print("  [E] Edit    [B] Build    [V] View PDF    [C] Clean")
+        print("  [R] Reset   [D] Delete   [P] Back        [Q] Quit")
+        print()
+
+        choice = input("  Select: ").strip().lower()
+        print()
+
+        if choice == "q":
+            return "quit"
+        if choice == "p":
+            return "back"
+        if choice == "e":
+            _action_edit(pj=pj, row=row)
+        elif choice == "b":
+            _action_build(pj=pj, row=row)
+        elif choice == "v":
+            _action_view(pj=pj, row=row)
+        elif choice == "c":
+            _action_clean(pj=pj, row=row)
+        elif choice == "r":
+            _action_reset(pj=pj, row=row)
+        elif choice == "d":
+            if _action_delete(pj=pj, row=row):
+                return "back"
+        else:
+            print("  Enter E, B, V, C, R, D, P, or Q.\n")
+
+
 def _home(pj, project_info: dict) -> str:
     """
-    Home page loop for a selected project.
+    Project page loop: lists documents and handles project-level actions.
 
-    Reloads the project on each iteration so the document list is always
-    current after an add or build action.
+    Entering a document number opens its document page. Reloads the project
+    on each iteration so the document list is always current after an add,
+    build, or delete.
 
     :returns: ``"quit"`` to exit the tool or ``"projects"`` to return to the list.
     """
@@ -694,16 +739,12 @@ def _home(pj, project_info: dict) -> str:
         _print_project_info(pj=pj)
         _print_documents(doc_df)
 
-        print(
-            "  [A] Add document    [E] Edit document    [B] Build document    [V] View PDF"
-        )
-        print(
-            "  [D] Delete document [C] Clean document   [R] Reset document    [P] Back"
-        )
-        print("  [Q] Quit")
+        n = len(doc_df)
+        range_hint = f"1-{n} / " if n else ""
+        print("  [A] Add document    [P] Back    [Q] Quit")
         print()
 
-        choice = input("  Select: ").strip().lower()
+        choice = input(f"  Select  [{range_hint}A / P / Q]: ").strip().lower()
         print()
 
         if choice == "q":
@@ -712,18 +753,21 @@ def _home(pj, project_info: dict) -> str:
             return "projects"
         if choice == "a":
             _action_add(pj=pj)
-        elif choice == "e":
-            _action_edit(pj=pj, doc_df=doc_df)
-        elif choice == "b":
-            _action_build(pj=pj, doc_df=doc_df)
-        elif choice == "v":
-            _action_view(pj=pj, doc_df=doc_df)
-        elif choice == "c":
-            _action_clean(pj=pj, doc_df=doc_df)
-        elif choice == "r":
-            _action_reset(pj=pj, doc_df=doc_df)
-        elif choice == "d":
-            _action_delete(pj=pj, doc_df=doc_df)
+            continue
+
+        # Numeric choice -> document page
+        # --------------------------------------------------
+        try:
+            idx = int(choice) - 1
+        except ValueError:
+            print("  Enter a number, A, P, or Q.\n")
+            continue
+        if not 0 <= idx < n:
+            print(f"  Out of range (1–{n}). Try again.\n")
+            continue
+        result = _document_home(pj=pj, row=doc_df.iloc[idx].to_dict())
+        if result == "quit":
+            return "quit"
 
 
 def run(project_folder: str, vault: str = None) -> None:
