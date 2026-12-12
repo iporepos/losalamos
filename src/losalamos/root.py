@@ -242,16 +242,8 @@ class MbaE:
             with open(path, "r", encoding="utf-8") as f:
                 return yaml.safe_load(f)
         if suffix == ".toml":
-            try:
-                import tomllib
-            except ImportError:
-                try:
-                    import tomli as tomllib
-                except ImportError:
-                    raise ImportError(
-                        "TOML support requires Python 3.11+ (tomllib) or 'tomli'. "
-                        "Install it with: pip install tomli"
-                    )
+            import tomllib
+
             with open(path, "rb") as f:
                 return tomllib.load(f)
         raise ValueError(

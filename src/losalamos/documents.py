@@ -115,8 +115,7 @@ def _load_files_overlay(source):
     :type source: str or pathlib.Path
     :raises FileNotFoundError: If ``source`` does not exist on the filesystem.
     :raises ValueError: If the file extension is not a supported format.
-    :raises ImportError: If the required third-party parser (PyYAML, tomli)
-        is not installed.
+    :raises ImportError: If PyYAML is needed (YAML source) and not installed.
     :returns: Mapping of destination-relative paths to source file paths.
     :rtype: dict
     """

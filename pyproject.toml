@@ -92,7 +92,7 @@ license-files = ["LICENSE"] # <-- [CHECK THIS] license file in your project root
 # SPECS
 # =======================================================================
 # Minimum required Python version
-requires-python = ">=3.10"  # <-- [CHECK THIS] Python 3.10 or higher
+requires-python = ">=3.11"  # <-- [CHECK THIS] 3.11+ for native tomllib
 
 # DEPENDENCIES
 # =======================================================================
@@ -113,7 +113,7 @@ dependencies = [
     "pillow",      # image manipulation
     "lxml",        # XML manipulation
     "PyMuPDF",     # PDF handler
-    "tdqm",        # UX progress bars
+    "tqdm",        # UX progress bars
     "google-genai", # LLM tools
     "pyyaml",       # YAML parsing
     # [EXAMPLE] custom dependency directly from GitHub:
