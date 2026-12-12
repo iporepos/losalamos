@@ -25,18 +25,18 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sphinx-design.min.css?v=6a604523" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../../../_static/documentation_options.js?v=d45e8c67"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
@@ -433,8 +433,10 @@
 
 <span class="sd">**Navigation**</span>
 
-<span class="sd">- Home page: ``A`` add / ``E`` edit / ``B`` build / ``V`` view PDF /</span>
-<span class="sd">  ``D`` delete / ``P`` back / ``Q`` quit.</span>
+<span class="sd">- Project page: a number opens that document / ``A`` add / ``P`` back /</span>
+<span class="sd">  ``Q`` quit.</span>
+<span class="sd">- Document page: ``E`` edit / ``B`` build / ``V`` view PDF / ``C`` clean /</span>
+<span class="sd">  ``R`` reset / ``D`` delete / ``P`` back / ``Q`` quit.</span>
 <span class="sd">- Confirmation: ``ENTER`` or ``y`` to confirm, ``c`` to cancel, ``q`` to quit.</span>
 
 <span class="sd">**Skipping files in the source zip**</span>
@@ -548,6 +550,22 @@
     <span class="s2">"PREPRINT"</span><span class="p">:</span> <span class="s2">"build_preprint"</span><span class="p">,</span>
 <span class="p">}</span>
 
+<span class="c1"># latexmk leftovers ignored when checking if the source is newer than the PDF</span>
+<span class="n">_AUX_SUFFIXES</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">".aux"</span><span class="p">,</span>
+    <span class="s2">".log"</span><span class="p">,</span>
+    <span class="s2">".fls"</span><span class="p">,</span>
+    <span class="s2">".fdb_latexmk"</span><span class="p">,</span>
+    <span class="s2">".out"</span><span class="p">,</span>
+    <span class="s2">".toc"</span><span class="p">,</span>
+    <span class="s2">".bbl"</span><span class="p">,</span>
+    <span class="s2">".blg"</span><span class="p">,</span>
+    <span class="s2">".bcf"</span><span class="p">,</span>
+    <span class="s2">".xml"</span><span class="p">,</span>
+    <span class="s2">".xdv"</span><span class="p">,</span>
+    <span class="s2">".gz"</span><span class="p">,</span>
+<span class="p">}</span>
+
 
 <span class="c1"># EXCEPTIONS</span>
 <span class="c1"># ***********************************************************************</span>
@@ -588,7 +606,8 @@
 
 <span class="sd">    :param branch_path: Directory containing sibling project folders.</span>
 <span class="sd">    :param branch: Branch name prefix, e.g. ``"Research"`` or ``"C"``.</span>
-<span class="sd">    :returns: List of dicts with keys ``name``, ``path``, ``title``.</span>
+<span class="sd">    :returns: List of dicts with keys ``name``, ``path``, ``title``,</span>
+<span class="sd">        ``alias`` (empty string when the project has none).</span>
 <span class="sd">    :rtype: list[dict]</span>
 <span class="sd">    """</span>
     <span class="n">projects</span> <span class="o">=</span> <span class="p">[]</span>
@@ -602,30 +621,49 @@
         <span class="n">tail</span> <span class="o">=</span> <span class="n">item</span><span class="o">.</span><span class="n">name</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">branch</span><span class="p">)</span> <span class="p">:]</span>
         <span class="n">digits</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^\D*"</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="n">tail</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">digits</span><span class="p">:</span>
-            <span class="n">title</span> <span class="o">=</span> <span class="n">_read_project_title</span><span class="p">(</span><span class="n">project_path</span><span class="o">=</span><span class="n">item</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">item</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
-            <span class="n">projects</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"name"</span><span class="p">:</span> <span class="n">item</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="s2">"path"</span><span class="p">:</span> <span class="n">item</span><span class="p">,</span> <span class="s2">"title"</span><span class="p">:</span> <span class="n">title</span><span class="p">})</span>
+            <span class="n">fields</span> <span class="o">=</span> <span class="n">_read_project_fields</span><span class="p">(</span><span class="n">project_path</span><span class="o">=</span><span class="n">item</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">item</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+            <span class="n">projects</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"name"</span><span class="p">:</span> <span class="n">item</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="s2">"path"</span><span class="p">:</span> <span class="n">item</span><span class="p">,</span> <span class="o">**</span><span class="n">fields</span><span class="p">})</span>
     <span class="k">return</span> <span class="n">projects</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_read_project_fields</span><span class="p">(</span><span class="n">project_path</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Read title and alias from a project's main note without loading the full project.</span>
+
+<span class="sd">    :returns: Dict with ``title`` (``"—"`` when missing) and ``alias``</span>
+<span class="sd">        (empty string when missing).</span>
+<span class="sd">    """</span>
+    <span class="n">note_file</span> <span class="o">=</span> <span class="n">project_path</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.md"</span>
+    <span class="n">meta</span> <span class="o">=</span> <span class="n">NoteBasic</span><span class="o">.</span><span class="n">parse_metadata</span><span class="p">(</span><span class="n">note_file</span><span class="o">=</span><span class="n">note_file</span><span class="p">)</span> <span class="k">if</span> <span class="n">note_file</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span> <span class="k">else</span> <span class="p">{}</span>
+    <span class="n">meta</span> <span class="o">=</span> <span class="n">meta</span> <span class="ow">or</span> <span class="p">{}</span>
+    <span class="n">title</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">"</span><span class="se">\"</span><span class="s2">'"</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+    <span class="n">alias</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"alias"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">"</span><span class="se">\"</span><span class="s2">'"</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"title"</span><span class="p">:</span> <span class="n">title</span> <span class="ow">or</span> <span class="s2">"—"</span><span class="p">,</span> <span class="s2">"alias"</span><span class="p">:</span> <span class="n">alias</span><span class="p">}</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_read_project_title</span><span class="p">(</span><span class="n">project_path</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Read the title from a project's main note without loading the full project."""</span>
-    <span class="n">note_file</span> <span class="o">=</span> <span class="n">project_path</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.md"</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">note_file</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
-        <span class="k">return</span> <span class="s2">"—"</span>
-    <span class="n">meta</span> <span class="o">=</span> <span class="n">NoteBasic</span><span class="o">.</span><span class="n">parse_metadata</span><span class="p">(</span><span class="n">note_file</span><span class="o">=</span><span class="n">note_file</span><span class="p">)</span>
-    <span class="n">title</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">"</span><span class="se">\"</span><span class="s2">'"</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-    <span class="k">return</span> <span class="n">title</span> <span class="k">if</span> <span class="n">title</span> <span class="k">else</span> <span class="s2">"—"</span>
+    <span class="k">return</span> <span class="n">_read_project_fields</span><span class="p">(</span><span class="n">project_path</span><span class="o">=</span><span class="n">project_path</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)[</span><span class="s2">"title"</span><span class="p">]</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_print_projects</span><span class="p">(</span><span class="n">projects</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Print a numbered project list."""</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Print a numbered project list.</span>
+
+<span class="sd">    The alias column is sized to the longest alias (capped at 12) and</span>
+<span class="sd">    dropped when no project has one; the title takes the rest of an</span>
+<span class="sd">    80-column line.</span>
+<span class="sd">    """</span>
+    <span class="n">w</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="nb">max</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"alias"</span><span class="p">,</span> <span class="s2">""</span><span class="p">))</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">projects</span><span class="p">),</span> <span class="n">default</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span> <span class="mi">12</span><span class="p">)</span>
+    <span class="n">title_max</span> <span class="o">=</span> <span class="mi">60</span> <span class="o">-</span> <span class="p">(</span><span class="n">w</span> <span class="o">+</span> <span class="mi">2</span> <span class="k">if</span> <span class="n">w</span> <span class="k">else</span> <span class="mi">0</span><span class="p">)</span>
     <span class="nb">print</span><span class="p">()</span>
     <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">projects</span><span class="p">):</span>
         <span class="n">idx</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"[</span><span class="si">{</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">:</span><span class="s2">2d</span><span class="si">}</span><span class="s2">]"</span>
+        <span class="n">alias</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'alias'</span><span class="p">,</span><span class="w"> </span><span class="s1">''</span><span class="p">)[:</span><span class="n">w</span><span class="p">]</span><span class="si">:</span><span class="s2">&lt;</span><span class="si">{</span><span class="n">w</span><span class="si">}}</span><span class="s2">  "</span> <span class="k">if</span> <span class="n">w</span> <span class="k">else</span> <span class="s2">""</span>
         <span class="n">title</span> <span class="o">=</span> <span class="n">p</span><span class="p">[</span><span class="s2">"title"</span><span class="p">]</span>
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">title</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">45</span><span class="p">:</span>
-            <span class="n">title</span> <span class="o">=</span> <span class="n">title</span><span class="p">[:</span><span class="mi">42</span><span class="p">]</span> <span class="o">+</span> <span class="s2">"..."</span>
-        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">idx</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">p</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span><span class="si">:</span><span class="s2">&lt;10</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">title</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">title</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">title_max</span><span class="p">:</span>
+            <span class="n">title</span> <span class="o">=</span> <span class="n">title</span><span class="p">[:</span> <span class="n">title_max</span> <span class="o">-</span> <span class="mi">3</span><span class="p">]</span> <span class="o">+</span> <span class="s2">"..."</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">idx</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">p</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span><span class="si">:</span><span class="s2">&lt;10</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">alias</span><span class="si">}{</span><span class="n">title</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
     <span class="nb">print</span><span class="p">()</span>
 
 
@@ -694,34 +732,52 @@
     <span class="nb">print</span><span class="p">()</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_pick_document</span><span class="p">(</span><span class="n">doc_df</span><span class="p">,</span> <span class="n">label</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"Select document"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_list_pdfs</span><span class="p">(</span><span class="n">pj</span><span class="p">,</span> <span class="n">row</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""List compiled PDF versions of a document, sorted so the latest is last."""</span>
+    <span class="n">asset_type</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">"asset_type"</span><span class="p">])</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span>
+    <span class="n">pdf_subfolder</span> <span class="o">=</span> <span class="n">_PDF_SUBFOLDER</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">asset_type</span><span class="p">,</span> <span class="s2">"inputs/documents"</span><span class="p">)</span>
+    <span class="n">pdf_dir</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">pj</span><span class="o">.</span><span class="n">folder_root</span><span class="p">)</span> <span class="o">/</span> <span class="n">pdf_subfolder</span>
+    <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">pdf_dir</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">row</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span><span class="si">}</span><span class="s2">_V*.pdf"</span><span class="p">),</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">p</span><span class="p">:</span> <span class="n">p</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_source_is_newer</span><span class="p">(</span><span class="n">doc_folder</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">pdf</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Prompt the user to select a document from *doc_df*.</span>
+<span class="sd">    Check if any source file was modified after *pdf* was compiled.</span>
 
-<span class="sd">    :param doc_df: DataFrame returned by :meth:`~losalamos.Project.get_assets`.</span>
-<span class="sd">    :param label: Prompt label.</span>
-<span class="sd">    :returns: Row dict of the selected document, or ``None`` to cancel.</span>
-<span class="sd">    :raises _Quit: When the user enters ``q``.</span>
+<span class="sd">    The compiled PDF keeps its compile-time mtime (copied with</span>
+<span class="sd">    :func:`shutil.copy2`), so it is comparable to the source files.</span>
+<span class="sd">    latexmk leftovers and the in-folder ``main.pdf`` are ignored.</span>
 <span class="sd">    """</span>
-    <span class="k">if</span> <span class="n">doc_df</span><span class="o">.</span><span class="n">empty</span><span class="p">:</span>
-        <span class="nb">print</span><span class="p">(</span><span class="n">get_message</span><span class="p">(</span><span class="s2">"No documents available."</span><span class="p">))</span>
-        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">pdf_mtime</span> <span class="o">=</span> <span class="n">pdf</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_mtime</span>
+    <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">doc_folder</span><span class="o">.</span><span class="n">rglob</span><span class="p">(</span><span class="s2">"*"</span><span class="p">):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">f</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span> <span class="ow">or</span> <span class="n">f</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="n">_AUX_SUFFIXES</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">parent</span> <span class="o">==</span> <span class="n">doc_folder</span> <span class="ow">and</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"main.pdf"</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_mtime</span> <span class="o">&gt;</span> <span class="n">pdf_mtime</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">True</span>
+    <span class="k">return</span> <span class="kc">False</span>
 
-    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
-        <span class="n">choice</span> <span class="o">=</span> <span class="nb">input</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2">  [1-</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">doc_df</span><span class="p">)</span><span class="si">}</span><span class="s2"> / ENTER=cancel / q=quit]: "</span>
-        <span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-        <span class="k">if</span> <span class="n">choice</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">"q"</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">_Quit</span><span class="p">()</span>
-        <span class="k">if</span> <span class="n">choice</span> <span class="o">==</span> <span class="s2">""</span><span class="p">:</span>
-            <span class="k">return</span> <span class="kc">None</span>
-        <span class="k">try</span><span class="p">:</span>
-            <span class="n">idx</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">choice</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
-            <span class="k">if</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">idx</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">doc_df</span><span class="p">):</span>
-                <span class="k">return</span> <span class="n">doc_df</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
-            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  Out of range (1–</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">doc_df</span><span class="p">)</span><span class="si">}</span><span class="s2">). Try again.</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
-        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-            <span class="nb">print</span><span class="p">(</span><span class="s2">"  Enter a number.</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_print_document_info</span><span class="p">(</span><span class="n">pj</span><span class="p">,</span> <span class="n">row</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Print source folder and latest PDF status for a document."""</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">doc_folder</span> <span class="o">=</span> <span class="n">pj</span><span class="o">.</span><span class="n">_locate_document_source</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">row</span><span class="p">[</span><span class="s2">"name"</span><span class="p">])</span>
+    <span class="k">except</span> <span class="ne">FileNotFoundError</span><span class="p">:</span>
+        <span class="n">doc_folder</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">pdfs</span> <span class="o">=</span> <span class="n">_list_pdfs</span><span class="p">(</span><span class="n">pj</span><span class="o">=</span><span class="n">pj</span><span class="p">,</span> <span class="n">row</span><span class="o">=</span><span class="n">row</span><span class="p">)</span>
+
+    <span class="n">source</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">doc_folder</span><span class="p">)</span> <span class="k">if</span> <span class="n">doc_folder</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s2">"not found"</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="s1">'Source'</span><span class="si">:</span><span class="s2">&lt;12</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">pdfs</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="s1">'PDF'</span><span class="si">:</span><span class="s2">&lt;12</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">pdfs</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">  (latest of </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">pdfs</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">doc_folder</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">_source_is_newer</span><span class="p">(</span>
+            <span class="n">doc_folder</span><span class="o">=</span><span class="n">doc_folder</span><span class="p">,</span> <span class="n">pdf</span><span class="o">=</span><span class="n">pdfs</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+        <span class="p">):</span>
+            <span class="nb">print</span><span class="p">(</span><span class="n">get_warning</span><span class="p">(</span><span class="s2">"Source modified after latest PDF — rebuild?"</span><span class="p">))</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="s1">'PDF'</span><span class="si">:</span><span class="s2">&lt;12</span><span class="si">}</span><span class="s2">: none — build first"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">()</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_confirm</span><span class="p">(</span><span class="n">prompt</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"Confirm?"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
@@ -790,14 +846,9 @@
     <span class="nb">print</span><span class="p">(</span><span class="n">get_message</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">asset_type</span><span class="si">}</span><span class="s2"> created."</span><span class="p">))</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_action_edit</span><span class="p">(</span><span class="n">pj</span><span class="p">,</span> <span class="n">doc_df</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_action_edit</span><span class="p">(</span><span class="n">pj</span><span class="p">,</span> <span class="n">row</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Interactive edit-document flow: open the TeX folder in the file explorer."""</span>
     <span class="n">heading_subsection</span><span class="p">(</span><span class="s2">"Edit document"</span><span class="p">)</span>
-    <span class="n">_print_documents</span><span class="p">(</span><span class="n">doc_df</span><span class="p">)</span>
-    <span class="n">row</span> <span class="o">=</span> <span class="n">_pick_document</span><span class="p">(</span><span class="n">doc_df</span><span class="o">=</span><span class="n">doc_df</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">row</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">return</span>
-
     <span class="n">name</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="n">doc_folder</span> <span class="o">=</span> <span class="n">pj</span><span class="o">.</span><span class="n">_locate_document_source</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
@@ -845,20 +896,11 @@
             <span class="nb">print</span><span class="p">(</span><span class="s2">"  Enter a number.</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_action_view</span><span class="p">(</span><span class="n">pj</span><span class="p">,</span> <span class="n">doc_df</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_action_view</span><span class="p">(</span><span class="n">pj</span><span class="p">,</span> <span class="n">row</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Interactive view-PDF flow: list all compiled versions and open the selected one."""</span>
     <span class="n">heading_subsection</span><span class="p">(</span><span class="s2">"View PDF"</span><span class="p">)</span>
-    <span class="n">_print_documents</span><span class="p">(</span><span class="n">doc_df</span><span class="p">)</span>
-    <span class="n">row</span> <span class="o">=</span> <span class="n">_pick_document</span><span class="p">(</span><span class="n">doc_df</span><span class="o">=</span><span class="n">doc_df</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">row</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">return</span>
-
-    <span class="n">asset_type</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">"asset_type"</span><span class="p">])</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span>
     <span class="n">name</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span>
-    <span class="n">pdf_subfolder</span> <span class="o">=</span> <span class="n">_PDF_SUBFOLDER</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">asset_type</span><span class="p">,</span> <span class="s2">"inputs/documents"</span><span class="p">)</span>
-    <span class="n">doc_dir</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">pj</span><span class="o">.</span><span class="n">folder_root</span><span class="p">)</span> <span class="o">/</span> <span class="n">pdf_subfolder</span>
-
-    <span class="n">candidates</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">doc_dir</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_V*.pdf"</span><span class="p">),</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">p</span><span class="p">:</span> <span class="n">p</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+    <span class="n">candidates</span> <span class="o">=</span> <span class="n">_list_pdfs</span><span class="p">(</span><span class="n">pj</span><span class="o">=</span><span class="n">pj</span><span class="p">,</span> <span class="n">row</span><span class="o">=</span><span class="n">row</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="ow">not</span> <span class="n">candidates</span><span class="p">:</span>
         <span class="nb">print</span><span class="p">()</span>
@@ -874,14 +916,9 @@
     <span class="n">webbrowser</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">pdf</span><span class="o">.</span><span class="n">as_uri</span><span class="p">())</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_action_build</span><span class="p">(</span><span class="n">pj</span><span class="p">,</span> <span class="n">doc_df</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_action_build</span><span class="p">(</span><span class="n">pj</span><span class="p">,</span> <span class="n">row</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Interactive build-document flow: compile to PDF."""</span>
     <span class="n">heading_subsection</span><span class="p">(</span><span class="s2">"Build document"</span><span class="p">)</span>
-    <span class="n">_print_documents</span><span class="p">(</span><span class="n">doc_df</span><span class="p">)</span>
-    <span class="n">row</span> <span class="o">=</span> <span class="n">_pick_document</span><span class="p">(</span><span class="n">doc_df</span><span class="o">=</span><span class="n">doc_df</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">row</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">return</span>
-
     <span class="n">asset_type</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">"asset_type"</span><span class="p">])</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span>
     <span class="n">file_id</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="s2">"asset_id"</span><span class="p">]</span>
 
@@ -907,30 +944,24 @@
     <span class="nb">print</span><span class="p">(</span><span class="n">get_message</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Source  : </span><span class="si">{</span><span class="n">zip_path</span><span class="si">}</span><span class="s2">"</span><span class="p">))</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_action_delete</span><span class="p">(</span><span class="n">pj</span><span class="p">,</span> <span class="n">doc_df</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_action_delete</span><span class="p">(</span><span class="n">pj</span><span class="p">,</span> <span class="n">row</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Interactive delete-document flow.</span>
 
 <span class="sd">    Removes the document TeX folder and any compiled PDFs. The sidecar</span>
 <span class="sd">    asset note is kept as a tombstone so the asset ID is never reused.</span>
+
+<span class="sd">    :returns: ``True`` when the document was deleted.</span>
 <span class="sd">    """</span>
     <span class="n">heading_subsection</span><span class="p">(</span><span class="s2">"Delete document"</span><span class="p">)</span>
-    <span class="n">_print_documents</span><span class="p">(</span><span class="n">doc_df</span><span class="p">)</span>
-    <span class="n">row</span> <span class="o">=</span> <span class="n">_pick_document</span><span class="p">(</span><span class="n">doc_df</span><span class="o">=</span><span class="n">doc_df</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">row</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">return</span>
-
     <span class="n">name</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="n">doc_folder</span> <span class="o">=</span> <span class="n">pj</span><span class="o">.</span><span class="n">_locate_document_source</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
     <span class="k">except</span> <span class="ne">FileNotFoundError</span><span class="p">:</span>
         <span class="nb">print</span><span class="p">(</span><span class="n">get_warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Folder not found for '</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">'"</span><span class="p">))</span>
-        <span class="k">return</span>
+        <span class="k">return</span> <span class="kc">False</span>
 
-    <span class="n">asset_type</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">"asset_type"</span><span class="p">])</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span>
-    <span class="n">pdf_subfolder</span> <span class="o">=</span> <span class="n">_PDF_SUBFOLDER</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">asset_type</span><span class="p">,</span> <span class="s2">"inputs/documents"</span><span class="p">)</span>
-    <span class="n">local_pdf_dir</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">pj</span><span class="o">.</span><span class="n">folder_root</span><span class="p">)</span> <span class="o">/</span> <span class="n">pdf_subfolder</span>
-    <span class="n">pdfs</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">local_pdf_dir</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_V*.pdf"</span><span class="p">))</span>
+    <span class="n">pdfs</span> <span class="o">=</span> <span class="n">_list_pdfs</span><span class="p">(</span><span class="n">pj</span><span class="o">=</span><span class="n">pj</span><span class="p">,</span> <span class="n">row</span><span class="o">=</span><span class="n">row</span><span class="p">)</span>
 
     <span class="nb">print</span><span class="p">()</span>
     <span class="nb">print</span><span class="p">(</span><span class="n">get_message</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Delete  : </span><span class="si">{</span><span class="n">doc_folder</span><span class="si">}</span><span class="s2">"</span><span class="p">))</span>
@@ -941,7 +972,7 @@
 
     <span class="k">if</span> <span class="ow">not</span> <span class="n">_confirm</span><span class="p">(</span><span class="n">prompt</span><span class="o">=</span><span class="s2">"Confirm delete? This cannot be undone."</span><span class="p">):</span>
         <span class="nb">print</span><span class="p">(</span><span class="n">get_message</span><span class="p">(</span><span class="s2">"Cancelled."</span><span class="p">))</span>
-        <span class="k">return</span>
+        <span class="k">return</span> <span class="kc">False</span>
 
     <span class="k">try</span><span class="p">:</span>
         <span class="n">shutil</span><span class="o">.</span><span class="n">rmtree</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">doc_folder</span><span class="p">))</span>
@@ -953,14 +984,15 @@
                 <span class="s2">"Close any file explorer windows or PDF viewers inside that folder and try again."</span>
             <span class="p">)</span>
         <span class="p">)</span>
-        <span class="k">return</span>
+        <span class="k">return</span> <span class="kc">False</span>
     <span class="k">for</span> <span class="n">pdf</span> <span class="ow">in</span> <span class="n">pdfs</span><span class="p">:</span>
         <span class="n">pdf</span><span class="o">.</span><span class="n">unlink</span><span class="p">()</span>
 
     <span class="nb">print</span><span class="p">(</span><span class="n">get_message</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Deleted : </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">))</span>
+    <span class="k">return</span> <span class="kc">True</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_action_reset</span><span class="p">(</span><span class="n">pj</span><span class="p">,</span> <span class="n">doc_df</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_action_reset</span><span class="p">(</span><span class="n">pj</span><span class="p">,</span> <span class="n">row</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Interactive reset-document flow: erase the TeX folder and recreate from template.</span>
 
@@ -968,11 +1000,6 @@
 <span class="sd">    edits inside the document folder are permanently lost.</span>
 <span class="sd">    """</span>
     <span class="n">heading_subsection</span><span class="p">(</span><span class="s2">"Reset document"</span><span class="p">)</span>
-    <span class="n">_print_documents</span><span class="p">(</span><span class="n">doc_df</span><span class="p">)</span>
-    <span class="n">row</span> <span class="o">=</span> <span class="n">_pick_document</span><span class="p">(</span><span class="n">doc_df</span><span class="o">=</span><span class="n">doc_df</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">row</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">return</span>
-
     <span class="n">name</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span>
     <span class="n">asset_type</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">"asset_type"</span><span class="p">])</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span>
 
@@ -1044,14 +1071,9 @@
     <span class="nb">print</span><span class="p">(</span><span class="n">get_message</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Reset   : </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">))</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_action_clean</span><span class="p">(</span><span class="n">pj</span><span class="p">,</span> <span class="n">doc_df</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_action_clean</span><span class="p">(</span><span class="n">pj</span><span class="p">,</span> <span class="n">row</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Interactive clean-document flow: remove latexmk auxiliary files."""</span>
     <span class="n">heading_subsection</span><span class="p">(</span><span class="s2">"Clean document"</span><span class="p">)</span>
-    <span class="n">_print_documents</span><span class="p">(</span><span class="n">doc_df</span><span class="p">)</span>
-    <span class="n">row</span> <span class="o">=</span> <span class="n">_pick_document</span><span class="p">(</span><span class="n">doc_df</span><span class="o">=</span><span class="n">doc_df</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">row</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">return</span>
-
     <span class="n">name</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span>
     <span class="n">asset_type</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">"asset_type"</span><span class="p">])</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span>
 
@@ -1088,12 +1110,55 @@
     <span class="nb">print</span><span class="p">(</span><span class="n">get_message</span><span class="p">(</span><span class="s2">"Auxiliary files removed."</span><span class="p">))</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_document_home</span><span class="p">(</span><span class="n">pj</span><span class="p">,</span> <span class="n">row</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Document page loop: document-level actions on a single document.</span>
+
+<span class="sd">    :param pj: Loaded project.</span>
+<span class="sd">    :param row: Document row dict from :meth:`~losalamos.Project.get_assets`.</span>
+<span class="sd">    :returns: ``"quit"`` to exit the tool or ``"back"`` to return to the</span>
+<span class="sd">        project page (also returned after a successful delete).</span>
+<span class="sd">    """</span>
+    <span class="n">asset_type</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">"asset_type"</span><span class="p">])</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span>
+    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="n">heading_subsection</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">row</span><span class="p">[</span><span class="s1">'asset_id'</span><span class="p">]</span><span class="si">}</span><span class="s2">  —  </span><span class="si">{</span><span class="n">row</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span><span class="si">}</span><span class="s2">  (</span><span class="si">{</span><span class="n">asset_type</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+        <span class="n">_print_document_info</span><span class="p">(</span><span class="n">pj</span><span class="o">=</span><span class="n">pj</span><span class="p">,</span> <span class="n">row</span><span class="o">=</span><span class="n">row</span><span class="p">)</span>
+
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"  [E] Edit    [B] Build    [V] View PDF    [C] Clean"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"  [R] Reset   [D] Delete   [P] Back        [Q] Quit"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">()</span>
+
+        <span class="n">choice</span> <span class="o">=</span> <span class="nb">input</span><span class="p">(</span><span class="s2">"  Select: "</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+        <span class="nb">print</span><span class="p">()</span>
+
+        <span class="k">if</span> <span class="n">choice</span> <span class="o">==</span> <span class="s2">"q"</span><span class="p">:</span>
+            <span class="k">return</span> <span class="s2">"quit"</span>
+        <span class="k">if</span> <span class="n">choice</span> <span class="o">==</span> <span class="s2">"p"</span><span class="p">:</span>
+            <span class="k">return</span> <span class="s2">"back"</span>
+        <span class="k">if</span> <span class="n">choice</span> <span class="o">==</span> <span class="s2">"e"</span><span class="p">:</span>
+            <span class="n">_action_edit</span><span class="p">(</span><span class="n">pj</span><span class="o">=</span><span class="n">pj</span><span class="p">,</span> <span class="n">row</span><span class="o">=</span><span class="n">row</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">choice</span> <span class="o">==</span> <span class="s2">"b"</span><span class="p">:</span>
+            <span class="n">_action_build</span><span class="p">(</span><span class="n">pj</span><span class="o">=</span><span class="n">pj</span><span class="p">,</span> <span class="n">row</span><span class="o">=</span><span class="n">row</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">choice</span> <span class="o">==</span> <span class="s2">"v"</span><span class="p">:</span>
+            <span class="n">_action_view</span><span class="p">(</span><span class="n">pj</span><span class="o">=</span><span class="n">pj</span><span class="p">,</span> <span class="n">row</span><span class="o">=</span><span class="n">row</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">choice</span> <span class="o">==</span> <span class="s2">"c"</span><span class="p">:</span>
+            <span class="n">_action_clean</span><span class="p">(</span><span class="n">pj</span><span class="o">=</span><span class="n">pj</span><span class="p">,</span> <span class="n">row</span><span class="o">=</span><span class="n">row</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">choice</span> <span class="o">==</span> <span class="s2">"r"</span><span class="p">:</span>
+            <span class="n">_action_reset</span><span class="p">(</span><span class="n">pj</span><span class="o">=</span><span class="n">pj</span><span class="p">,</span> <span class="n">row</span><span class="o">=</span><span class="n">row</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">choice</span> <span class="o">==</span> <span class="s2">"d"</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">_action_delete</span><span class="p">(</span><span class="n">pj</span><span class="o">=</span><span class="n">pj</span><span class="p">,</span> <span class="n">row</span><span class="o">=</span><span class="n">row</span><span class="p">):</span>
+                <span class="k">return</span> <span class="s2">"back"</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">"  Enter E, B, V, C, R, D, P, or Q.</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_home</span><span class="p">(</span><span class="n">pj</span><span class="p">,</span> <span class="n">project_info</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Home page loop for a selected project.</span>
+<span class="sd">    Project page loop: lists documents and handles project-level actions.</span>
 
-<span class="sd">    Reloads the project on each iteration so the document list is always</span>
-<span class="sd">    current after an add or build action.</span>
+<span class="sd">    Entering a document number opens its document page. Reloads the project</span>
+<span class="sd">    on each iteration so the document list is always current after an add,</span>
+<span class="sd">    build, or delete.</span>
 
 <span class="sd">    :returns: ``"quit"`` to exit the tool or ``"projects"`` to return to the list.</span>
 <span class="sd">    """</span>
@@ -1112,16 +1177,12 @@
         <span class="n">_print_project_info</span><span class="p">(</span><span class="n">pj</span><span class="o">=</span><span class="n">pj</span><span class="p">)</span>
         <span class="n">_print_documents</span><span class="p">(</span><span class="n">doc_df</span><span class="p">)</span>
 
-        <span class="nb">print</span><span class="p">(</span>
-            <span class="s2">"  [A] Add document    [E] Edit document    [B] Build document    [V] View PDF"</span>
-        <span class="p">)</span>
-        <span class="nb">print</span><span class="p">(</span>
-            <span class="s2">"  [D] Delete document [C] Clean document   [R] Reset document    [P] Back"</span>
-        <span class="p">)</span>
-        <span class="nb">print</span><span class="p">(</span><span class="s2">"  [Q] Quit"</span><span class="p">)</span>
+        <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">doc_df</span><span class="p">)</span>
+        <span class="n">range_hint</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"1-</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> / "</span> <span class="k">if</span> <span class="n">n</span> <span class="k">else</span> <span class="s2">""</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"  [A] Add document    [P] Back    [Q] Quit"</span><span class="p">)</span>
         <span class="nb">print</span><span class="p">()</span>
 
-        <span class="n">choice</span> <span class="o">=</span> <span class="nb">input</span><span class="p">(</span><span class="s2">"  Select: "</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+        <span class="n">choice</span> <span class="o">=</span> <span class="nb">input</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  Select  [</span><span class="si">{</span><span class="n">range_hint</span><span class="si">}</span><span class="s2">A / P / Q]: "</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
         <span class="nb">print</span><span class="p">()</span>
 
         <span class="k">if</span> <span class="n">choice</span> <span class="o">==</span> <span class="s2">"q"</span><span class="p">:</span>
@@ -1130,18 +1191,21 @@
             <span class="k">return</span> <span class="s2">"projects"</span>
         <span class="k">if</span> <span class="n">choice</span> <span class="o">==</span> <span class="s2">"a"</span><span class="p">:</span>
             <span class="n">_action_add</span><span class="p">(</span><span class="n">pj</span><span class="o">=</span><span class="n">pj</span><span class="p">)</span>
-        <span class="k">elif</span> <span class="n">choice</span> <span class="o">==</span> <span class="s2">"e"</span><span class="p">:</span>
-            <span class="n">_action_edit</span><span class="p">(</span><span class="n">pj</span><span class="o">=</span><span class="n">pj</span><span class="p">,</span> <span class="n">doc_df</span><span class="o">=</span><span class="n">doc_df</span><span class="p">)</span>
-        <span class="k">elif</span> <span class="n">choice</span> <span class="o">==</span> <span class="s2">"b"</span><span class="p">:</span>
-            <span class="n">_action_build</span><span class="p">(</span><span class="n">pj</span><span class="o">=</span><span class="n">pj</span><span class="p">,</span> <span class="n">doc_df</span><span class="o">=</span><span class="n">doc_df</span><span class="p">)</span>
-        <span class="k">elif</span> <span class="n">choice</span> <span class="o">==</span> <span class="s2">"v"</span><span class="p">:</span>
-            <span class="n">_action_view</span><span class="p">(</span><span class="n">pj</span><span class="o">=</span><span class="n">pj</span><span class="p">,</span> <span class="n">doc_df</span><span class="o">=</span><span class="n">doc_df</span><span class="p">)</span>
-        <span class="k">elif</span> <span class="n">choice</span> <span class="o">==</span> <span class="s2">"c"</span><span class="p">:</span>
-            <span class="n">_action_clean</span><span class="p">(</span><span class="n">pj</span><span class="o">=</span><span class="n">pj</span><span class="p">,</span> <span class="n">doc_df</span><span class="o">=</span><span class="n">doc_df</span><span class="p">)</span>
-        <span class="k">elif</span> <span class="n">choice</span> <span class="o">==</span> <span class="s2">"r"</span><span class="p">:</span>
-            <span class="n">_action_reset</span><span class="p">(</span><span class="n">pj</span><span class="o">=</span><span class="n">pj</span><span class="p">,</span> <span class="n">doc_df</span><span class="o">=</span><span class="n">doc_df</span><span class="p">)</span>
-        <span class="k">elif</span> <span class="n">choice</span> <span class="o">==</span> <span class="s2">"d"</span><span class="p">:</span>
-            <span class="n">_action_delete</span><span class="p">(</span><span class="n">pj</span><span class="o">=</span><span class="n">pj</span><span class="p">,</span> <span class="n">doc_df</span><span class="o">=</span><span class="n">doc_df</span><span class="p">)</span>
+            <span class="k">continue</span>
+
+        <span class="c1"># Numeric choice -&gt; document page</span>
+        <span class="c1"># --------------------------------------------------</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">idx</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">choice</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
+        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">"  Enter a number, A, P, or Q.</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">continue</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">idx</span> <span class="o">&lt;</span> <span class="n">n</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  Out of range (1–</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">). Try again.</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">continue</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">_document_home</span><span class="p">(</span><span class="n">pj</span><span class="o">=</span><span class="n">pj</span><span class="p">,</span> <span class="n">row</span><span class="o">=</span><span class="n">doc_df</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span><span class="o">.</span><span class="n">to_dict</span><span class="p">())</span>
+        <span class="k">if</span> <span class="n">result</span> <span class="o">==</span> <span class="s2">"quit"</span><span class="p">:</span>
+            <span class="k">return</span> <span class="s2">"quit"</span>
 
 
 <div class="viewcode-block" id="run">
@@ -1221,8 +1285,8 @@
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -1255,7 +1319,7 @@
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>
