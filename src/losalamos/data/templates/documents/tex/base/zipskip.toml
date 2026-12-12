@@ -1,0 +1,23 @@
+# ==============================================================
+# zipskip.toml
+# Leaves content out of the source zip written by each build.
+# Everything ships by default; uncomment and adapt what you need.
+#
+# Entries are glob patterns relative to this folder.
+# A "folders" entry drops that folder and everything beneath it;
+# a "files" entry drops matching files. LaTeX build files are
+# always left out, so they need no entry here.
+# ==============================================================
+
+folders = [
+    # "data/cache",          # cached or intermediate data
+    # "figures/*/raw",       # raw inputs behind each figure
+    # ".claude",             # agent settings
+]
+
+files = [
+    # "**/*.parquet",        # heavy data files anywhere
+    # "**/*.xlsx",           # spreadsheets
+    # "CLAUDE.md",           # agent instructions
+    # "MEMORY.md",           # agent memory log
+]

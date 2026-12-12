@@ -47,7 +47,7 @@ from tqdm import tqdm
 # Project-level imports
 # =======================================================================
 from losalamos.root import FileSys, MbaE
-from losalamos.documents import DOCUMENT_TYPES
+from losalamos.documents import DOCUMENT_TYPES, DocumentTeX
 from losalamos.figures import FIGURE_PARAMS, FigureSVG
 from losalamos.notes import (
     NoteProject,
@@ -2287,6 +2287,44 @@ class Project(FileSys):
 
         metadata_tex.write_text(content, encoding="utf-8")
 
+    def _apply_document_extras(self, doc_folder, asset_type) -> list:
+        """
+        Copy the configured extra folders into a document folder.
+
+        Reads ``templates.documents.extras`` from the sources config: the
+        ``all`` folder is copied first, then the one keyed by the document
+        type (e.g. ``preprint``), so type files win on a clash. Files are
+        copied as they are, hidden ones included (e.g. ``.claude/``), on top
+        of whatever the document folder holds. Missing keys and empty strings
+        mean nothing to copy.
+
+        :param doc_folder: Document folder to copy into.
+        :type doc_folder: str or pathlib.Path
+        :param asset_type: Asset type, e.g. ``"PREPRINT"`` (case-insensitive).
+        :type asset_type: str
+        :raises NotADirectoryError: If a configured extras path is not a folder.
+        :returns: The extras folders that were copied, in order.
+        :rtype: list[pathlib.Path]
+        """
+        extras = self.sources.get("templates", {}).get("documents", {}).get("extras")
+        if not isinstance(extras, dict):
+            return []
+
+        copied = []
+        for key in ("all", asset_type.lower()):
+            value = extras.get(key) or None
+            if value is None:
+                continue
+            src = Path(value)
+            if not src.is_dir():
+                raise NotADirectoryError(
+                    f"Extras folder 'templates.documents.extras.{key}' "
+                    f"is not a valid directory: '{src}'"
+                )
+            shutil.copytree(src, doc_folder, dirs_exist_ok=True)
+            copied.append(src)
+        return copied
+
     def _standard_files_overlay(self) -> dict:
         """Return the default files_overlay dict from ``admin/config/overlays/``."""
         overlays_dir = Path(self.folder_root) / "admin/config/overlays"
@@ -2371,7 +2409,8 @@ class Project(FileSys):
         ``_ASSET_NOTE_SUBFOLDER`` for the given type (e.g. ``outputs/`` for
         reports, ``admin/invoices/`` for invoices). Registers the document via
         :meth:`add_document`, patches
-        ``definitions/project.tex`` with the asset identity fields, and
+        ``definitions/project.tex`` with the asset identity fields, copies the
+        configured extra folders (see :meth:`_apply_document_extras`), and
         optionally rewrites the services table via
         :meth:`~losalamos.documents.Document.apply_config`.
 
@@ -2433,6 +2472,14 @@ class Project(FileSys):
                 file_id=asset_id,
                 asset_type=asset_type,
             )
+        # condensed documents keep only what the TeX reads; restore the
+        # shipped zipskip file so every document starts with one
+        candidates = [source_folder / f"{_ZIP_SKIP_STEM}{s}" for s in _ZIP_SKIP_SUFFIXES]
+        if not any(c.is_file() for c in candidates):
+            shipped = DocumentTeX.BASE_TEMPLATE / f"{_ZIP_SKIP_STEM}.toml"
+            if shipped.is_file():
+                shutil.copy2(shipped, source_folder / shipped.name)
+        self._apply_document_extras(doc_folder=source_folder, asset_type=asset_type)
 
         if config is not None:
             doc.apply_config(config=config)

@@ -28,9 +28,10 @@ project directly. Project and branch navigation is handled by the higher-level
 
 Building a document also zips its source folder next to the PDF. Heavy
 content kept inside that folder (cached data, raw figure inputs) can be
-left out with an optional ``zipskip`` file at the document folder root,
-named ``zipskip.toml``, ``.yaml``, ``.yml`` or ``.json`` (first found
-wins). It is not shipped with the templates, so add it by hand when needed:
+left out with a ``zipskip`` file at the document folder root, named
+``zipskip.toml``, ``.yaml``, ``.yml`` or ``.json`` (first found wins).
+TeX templates ship a ``zipskip.toml`` with commented examples, so new
+documents start with one that skips nothing:
 
 - ``folders`` (*list*, optional) — folders to drop, with everything beneath.
 - ``files`` (*list*, optional) — files to drop.
@@ -66,6 +67,51 @@ itself stays in the zip.
             {
               "folders": ["data/cache", "figures/*/raw"],
               "files":   ["**/*.parquet"]
+            }
+
+**Extra files in new documents**
+
+Files that are not part of the TeX template, such as agent instructions
+(``CLAUDE.md``, ``.claude/``), can be copied into every new document from
+folders listed under ``templates.documents.extras`` in the project sources
+config. The ``all`` folder is copied first, then the one named after the
+document type, on top of the TeX tree; hidden files are included. Resetting
+a document copies them again. A ``zipskip.toml`` kept in an extras folder
+replaces the shipped one, which sets a default skip list for new documents.
+
+.. tab-set::
+
+    .. tab-item:: TOML
+
+        .. code-block:: toml
+
+            [templates.documents.extras]
+            all      = "C:/vault/doc_extras/common"
+            preprint = "C:/vault/doc_extras/preprint"
+
+    .. tab-item:: YAML
+
+        .. code-block:: yaml
+
+            templates:
+              documents:
+                extras:
+                  all:      C:/vault/doc_extras/common
+                  preprint: C:/vault/doc_extras/preprint
+
+    .. tab-item:: JSON
+
+        .. code-block:: json
+
+            {
+              "templates": {
+                "documents": {
+                  "extras": {
+                    "all":      "C:/vault/doc_extras/common",
+                    "preprint": "C:/vault/doc_extras/preprint"
+                  }
+                }
+              }
             }
 
 """
@@ -597,8 +643,9 @@ def _action_reset(pj, row: dict) -> None:
     """
     Interactive reset-document flow: erase the TeX folder and recreate from template.
 
-    Applies the same standard overlays used at creation time. All manual
-    edits inside the document folder are permanently lost.
+    Applies the same standard overlays and extra folders used at creation
+    time. All manual edits inside the document folder are permanently lost,
+    extras included.
     """
     heading_subsection("Reset document")
     name = row["name"]
@@ -669,6 +716,7 @@ def _action_reset(pj, row: dict) -> None:
             file_id=row["asset_id"],
             asset_type=asset_type,
         )
+    pj._apply_document_extras(doc_folder=doc_folder, asset_type=asset_type)
     print(get_message(f"Reset   : {name}"))
 
 

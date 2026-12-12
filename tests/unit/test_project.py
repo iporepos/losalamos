@@ -1678,5 +1678,62 @@ class TestZipSkip(unittest.TestCase):
         self.assertEqual(Project._load_zip_skip(doc_folder=self._doc), set())
 
 
+class TestDocumentExtras(unittest.TestCase):
+    """Project._apply_document_extras copies the all/type extras folders."""
+
+    def setUp(self):
+        self._tmp = Path(tempfile.mkdtemp(prefix="losalamos_extras_"))
+        self._pj = _make_bare_project(self._tmp)
+        self._doc = self._tmp / "doc"
+        self._doc.mkdir()
+        (self._doc / "main.tex").write_text("tex")
+        self._all = self._tmp / "extras_all"
+        self._type = self._tmp / "extras_preprint"
+        (self._all / ".claude").mkdir(parents=True)
+        (self._all / ".claude" / "settings.json").write_text("{}")
+        (self._all / "CLAUDE.md").write_text("all")
+        self._type.mkdir()
+        (self._type / "CLAUDE.md").write_text("preprint")
+
+    def tearDown(self):
+        shutil.rmtree(self._tmp, ignore_errors=True)
+
+    def _set_extras(self, extras):
+        self._pj.sources = {"templates": {"documents": {"extras": extras}}}
+
+    def test_all_then_type_with_hidden_files(self):
+        self._set_extras({"all": str(self._all), "preprint": str(self._type)})
+        copied = self._pj._apply_document_extras(
+            doc_folder=self._doc, asset_type="PREPRINT"
+        )
+        self.assertEqual(copied, [self._all, self._type])
+        self.assertEqual((self._doc / "CLAUDE.md").read_text(), "preprint")
+        self.assertTrue((self._doc / ".claude" / "settings.json").is_file())
+        self.assertEqual((self._doc / "main.tex").read_text(), "tex")
+
+    def test_other_type_gets_only_all(self):
+        self._set_extras({"all": str(self._all), "preprint": str(self._type)})
+        self._pj._apply_document_extras(doc_folder=self._doc, asset_type="REPORT")
+        self.assertEqual((self._doc / "CLAUDE.md").read_text(), "all")
+
+    def test_empty_or_missing_copies_nothing(self):
+        self._set_extras({"all": "", "preprint": ""})
+        self.assertEqual(
+            self._pj._apply_document_extras(doc_folder=self._doc, asset_type="PREPRINT"),
+            [],
+        )
+        self._pj.sources = {}
+        self.assertEqual(
+            self._pj._apply_document_extras(doc_folder=self._doc, asset_type="PREPRINT"),
+            [],
+        )
+        self.assertFalse((self._doc / "CLAUDE.md").exists())
+
+    def test_invalid_folder_raises(self):
+        self._set_extras({"all": str(self._tmp / "nope")})
+        with self.assertRaises(NotADirectoryError):
+            self._pj._apply_document_extras(doc_folder=self._doc, asset_type="PREPRINT")
+
+
 if __name__ == "__main__":
     unittest.main()
