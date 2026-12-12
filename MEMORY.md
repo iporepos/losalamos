@@ -1,5 +1,7 @@
 # Memory Log
 
+- 2026-12-12 — local .venv cleaned: uninstalled geopandas, fiona, tdqm and the packages only they used (pyogrio, pyproj, shapely, click-plugins, cligj); kept attrs, certifi, click and packaging, which other packages need. Refreshed the editable install (`pip install -e . --no-deps`) so its metadata matches the new pyproject. `pip check` is clean and the full suite passes.
+
 - 2026-12-12 — deleted src/losalamos/tools/database.py at the user's request (superseded by plans/databases.py) and dropped `geopandas` and `fiona` from the dependencies, plus `geopandas` from `autodoc_mock_imports` in docs/conf.py. Nothing imported the script; the full suite passes (348 tests, 37 skipped on Windows).
 
 - 2026-12-12 — pyproject: dependency `tdqm` (a PyPI alias package for typos) replaced with `tqdm`, which is what the code imports; `requires-python` raised to >=3.11 for native `tomllib` (CI already runs 3.11). The `tomli` fallback in `MbaE.load_config_file` (root.py) was removed, and the `_load_files_overlay` docstring in documents.py no longer mentions tomli. Reviewed tools/database.py: a standalone GeoPackage CLI script imported by nothing, last touched 2026-05-28; plans/databases.py (class-based, updated 2026-11) is its successor. It is the only user of geopandas (fiona is reached through geopandas). Removal awaits the user's decision.
