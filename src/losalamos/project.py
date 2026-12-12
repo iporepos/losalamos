@@ -2473,12 +2473,19 @@ class Project(FileSys):
                 asset_type=asset_type,
             )
         # condensed documents keep only what the TeX reads; restore the
-        # shipped zipskip file so every document starts with one
-        candidates = [source_folder / f"{_ZIP_SKIP_STEM}{s}" for s in _ZIP_SKIP_SUFFIXES]
-        if not any(c.is_file() for c in candidates):
-            shipped = DocumentTeX.BASE_TEMPLATE / f"{_ZIP_SKIP_STEM}.toml"
-            if shipped.is_file():
-                shutil.copy2(shipped, source_folder / shipped.name)
+        # figures folder (empty) and the shipped build support files
+        # (glossary/nomenclature rules, zipskip)
+        (source_folder / "figures").mkdir(exist_ok=True)
+        has_zip_skip = any(
+            (source_folder / f"{_ZIP_SKIP_STEM}{s}").is_file()
+            for s in _ZIP_SKIP_SUFFIXES
+        )
+        support = [("latexmkrc", (source_folder / "latexmkrc").is_file())]
+        support.append((f"{_ZIP_SKIP_STEM}.toml", has_zip_skip))
+        for fname, present in support:
+            shipped = DocumentTeX.BASE_TEMPLATE / fname
+            if not present and shipped.is_file():
+                shutil.copy2(shipped, source_folder / fname)
         self._apply_document_extras(doc_folder=source_folder, asset_type=asset_type)
 
         if config is not None:

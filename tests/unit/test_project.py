@@ -977,6 +977,20 @@ class TestAssetDocumentPaths(unittest.TestCase):
         self.assertEqual(tex_files, ["main.tex", "metadata.tex", "preamble.tex"])
         self.assertFalse((doc_folder / "definitions").exists())
 
+    def test_add_preprint_restores_build_support_files(self):
+        """Condensing drops files the TeX never reads; latexmkrc (glossary and
+        nomenclature rules), the shipped zipskip.toml and an empty figures
+        folder are put back."""
+        doc_folder = (
+            Path(self._project.folder_root)
+            / "inputs"
+            / "documents"
+            / self._preprint_name
+        )
+        self.assertTrue((doc_folder / "latexmkrc").is_file())
+        self.assertTrue((doc_folder / "zipskip.toml").is_file())
+        self.assertTrue((doc_folder / "figures").is_dir())
+
     def test_add_preprint_patches_identity_fields_in_metadata_tex(self):
         """PrePrint has no project.tex, so \\DocVersion/\\DocFileID/\\DocType
         must land in metadata.tex instead -- same fields, same naming/
