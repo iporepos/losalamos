@@ -23,7 +23,10 @@ output described in the sidecar next to the SVG.
 
 **Navigation**
 
-- Home page: ``A`` add figure / ``B`` build figures / ``P`` back / ``Q`` quit.
+- Project page: a number opens that figure / ``A`` add / ``B`` build all /
+  ``P`` back / ``Q`` quit.
+- Figure page: ``B`` build / ``E`` edit SVG / ``V`` view outputs folder /
+  ``P`` back / ``Q`` quit.
 
 **Sources config keys**
 
@@ -76,6 +79,7 @@ sources template, so add it by hand when needed:
 
 # Native imports
 # =======================================================================
+import json
 import argparse
 import subprocess
 from pathlib import Path
@@ -85,7 +89,7 @@ from pathlib import Path
 import losalamos
 from losalamos.figures import FigureSVG
 from losalamos.tools.core import *
-from losalamos.tools.manage_documents import _read_project_title
+from losalamos.tools.manage_documents import _read_project_title, _open_in_explorer
 
 
 # EXCEPTIONS
@@ -237,33 +241,48 @@ def _action_add(pj) -> None:
     print(get_message(f"Sidecar : {fig.get_params_file()}"))
 
 
-def _action_build(pj, figures_df) -> None:
-    """Interactive build flow: one figure or all of them."""
-    if figures_df.empty:
-        print(get_message("No figures to build."))
-        return
+def _expected_outputs(row: dict) -> list[Path]:
+    """List the output files a build of *row* would produce, from its sidecar."""
+    file_svg = Path(row["file"])
+    try:
+        with open(file_svg.with_suffix(".json"), "r", encoding="utf-8") as f:
+            params = json.load(f)
+        variants = FigureSVG.resolve_variants(params=params)
+    except (OSError, ValueError, KeyError):
+        return []
+    return [
+        FigureSVG.get_output_file(file_svg=file_svg, variant=v) for v in variants
+    ]
 
-    n = len(figures_df)
-    choice = input(f"  Build  [1-{n} / ENTER=all / c=cancel / q=quit]: ").strip()
-    if choice.lower() == "q":
-        raise _Quit()
-    if choice.lower() == "c":
-        return
 
-    if not choice:
-        names = list(figures_df["name"])
-    else:
-        try:
-            idx = int(choice) - 1
-        except ValueError:
-            print("  Enter a number, ENTER, c, or q.\n")
-            return
-        if not 0 <= idx < n:
-            print(f"  Out of range (1–{n}).\n")
-            return
-        names = [figures_df["name"].iloc[idx]]
+def _print_figure_info(row: dict) -> None:
+    """
+    Print the figure source, template, frame, and output status.
 
-    # one failing figure does not stop the batch
+    An output is flagged ``stale`` when the SVG or its sidecar was modified
+    after it was exported.
+    """
+    file_svg = Path(row["file"])
+    file_params = file_svg.with_suffix(".json")
+    source_mtime = max(file_svg.stat().st_mtime, file_params.stat().st_mtime)
+
+    print(f"  {'SVG':<12}: {file_svg}")
+    print(f"  {'Template':<12}: {row['template']}")
+    print(f"  {'Frame':<12}: {row['crop_id']}")
+    print(f"  {'Outputs':<12}:")
+    for out in _expected_outputs(row=row):
+        if not out.is_file():
+            state = "missing"
+        elif out.stat().st_mtime < source_mtime:
+            state = "stale"
+        else:
+            state = "ok"
+        print(f"    {out.name:<40}  {state}")
+    print()
+
+
+def _build_figures(pj, names: list[str]) -> None:
+    """Build each figure in *names*; one failing figure does not stop the batch."""
     for name in names:
         print(get_message(f"Building : {name}"))
         try:
@@ -279,12 +298,78 @@ def _action_build(pj, figures_df) -> None:
             print(get_message(f"  -> {Path(file_output).name}"))
 
 
+def _action_build_all(pj, figures_df) -> None:
+    """Interactive build-all flow, after a confirmation."""
+    if figures_df.empty:
+        print(get_message("No figures to build."))
+        return
+
+    n = len(figures_df)
+    answer = (
+        input(f"  Build all {n} figures?  [ENTER=confirm / c=cancel / q=quit]: ")
+        .strip()
+        .lower()
+    )
+    if answer == "q":
+        raise _Quit()
+    if answer not in ("", "y"):
+        print(get_message("Cancelled."))
+        return
+    _build_figures(pj=pj, names=list(figures_df["name"]))
+
+
+def _action_edit(row: dict) -> None:
+    """Open the figure SVG in the system default application."""
+    print(get_message(f"Opening : {row['file']}"))
+    _open_in_explorer(path=Path(row["file"]))
+
+
+def _action_view(row: dict) -> None:
+    """Open the folder holding the figure SVG and its outputs."""
+    folder = Path(row["file"]).parent
+    print(get_message(f"Opening : {folder}"))
+    _open_in_explorer(path=folder)
+
+
+def _figure_home(pj, row: dict) -> str:
+    """
+    Figure page loop: figure-level actions on a single figure.
+
+    :param pj: Loaded project.
+    :param row: Figure row dict from :meth:`~losalamos.Project.get_figures`.
+    :returns: ``"quit"`` to exit the tool or ``"back"`` to return to the
+        project page.
+    """
+    while True:
+        heading_subsection(f"Figure — {row['name']}")
+        _print_figure_info(row=row)
+
+        print("  [B] Build    [E] Edit SVG    [V] View outputs    [P] Back    [Q] Quit")
+        print()
+
+        choice = input("  Select: ").strip().lower()
+        print()
+
+        if choice == "q":
+            return "quit"
+        if choice == "p":
+            return "back"
+        if choice == "b":
+            _build_figures(pj=pj, names=[row["name"]])
+        elif choice == "e":
+            _action_edit(row=row)
+        elif choice == "v":
+            _action_view(row=row)
+        else:
+            print("  Enter B, E, V, P, or Q.\n")
+
+
 def _home(pj, project_info: dict) -> str:
     """
-    Home page loop for a selected project's figures.
+    Project page loop: lists figures and handles project-level actions.
 
-    Rescans the figures folder on each iteration so the list is always
-    current after an add action.
+    Entering a figure number opens its figure page. Rescans the figures
+    folder on each iteration so the list is always current after an add.
 
     :returns: ``"quit"`` to exit the tool or ``"projects"`` to return to the
         caller (the vault manager's manager picker, or the project list).
@@ -297,10 +382,12 @@ def _home(pj, project_info: dict) -> str:
         )
         _print_figures(figures_df=figures_df)
 
-        print("  [A] Add figure    [B] Build figures    [P] Back    [Q] Quit")
+        n = len(figures_df)
+        range_hint = f"1-{n} / " if n else ""
+        print("  [A] Add figure    [B] Build all    [P] Back    [Q] Quit")
         print()
 
-        choice = input("  Select: ").strip().lower()
+        choice = input(f"  Select  [{range_hint}A / B / P / Q]: ").strip().lower()
         print()
 
         if choice == "q":
@@ -309,8 +396,24 @@ def _home(pj, project_info: dict) -> str:
             return "projects"
         if choice == "a":
             _action_add(pj=pj)
-        elif choice == "b":
-            _action_build(pj=pj, figures_df=figures_df)
+            continue
+        if choice == "b":
+            _action_build_all(pj=pj, figures_df=figures_df)
+            continue
+
+        # Numeric choice -> figure page
+        # --------------------------------------------------
+        try:
+            idx = int(choice) - 1
+        except ValueError:
+            print("  Enter a number, A, B, P, or Q.\n")
+            continue
+        if not 0 <= idx < n:
+            print(f"  Out of range (1–{n}). Try again.\n")
+            continue
+        result = _figure_home(pj=pj, row=figures_df.iloc[idx].to_dict())
+        if result == "quit":
+            return "quit"
 
 
 def run(project_folder: str, vault: str = None) -> None:
