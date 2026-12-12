@@ -135,6 +135,9 @@ _BUILD_METHOD = {
     "PREPRINT": "build_preprint",
 }
 
+# Source line of a latexmk fdb file: "file" mtime size md5 "rule"
+_FDB_SOURCE = re.compile(r'^\s+"([^"]+)"\s+\S+\s+\d+\s+\S+\s+"([^"]*)"\s*$')
+
 
 # EXCEPTIONS
 # ***********************************************************************
@@ -306,17 +309,48 @@ def _list_pdfs(pj, row: dict) -> list[Path]:
     return sorted(pdf_dir.glob(f"{row['name']}_V*.pdf"), key=lambda p: p.name)
 
 
+def _tracked_sources(doc_folder: Path) -> list[Path] | None:
+    """
+    List the build inputs latexmk recorded in ``main.fdb_latexmk``.
+
+    Keeps the source lines no rule generated (rule field ``""``), e.g.
+    ``.tex`` files, figures and ``.bib`` files, that live inside
+    *doc_folder*; TeX system files are left out.
+
+    :returns: Existing input files, or ``None`` when there is no record
+        (never built, or cleaned).
+    """
+    fdb = doc_folder / "main.fdb_latexmk"
+    if not fdb.is_file():
+        return None
+    root = doc_folder.resolve()
+    sources = set()
+    for line in fdb.read_text(encoding="utf-8", errors="replace").splitlines():
+        m = _FDB_SOURCE.match(line)
+        if m is None or m.group(2):
+            continue
+        path = (doc_folder / m.group(1)).resolve()
+        if path.is_file() and path.is_relative_to(root):
+            sources.add(path)
+    return sorted(sources)
+
+
 def _source_is_newer(doc_folder: Path, pdf: Path) -> bool:
     """
     Check if any source file was modified after *pdf* was compiled.
 
     The compiled PDF keeps its compile-time mtime (copied with
     :func:`shutil.copy2`), so it is comparable to the source files.
-    Build state (:attr:`~losalamos.documents.DocumentTeX.BUILD_SUFFIXES`,
-    kept between builds) and the in-folder ``main.pdf`` are ignored.
+    Only the inputs latexmk tracks count (see :func:`_tracked_sources`),
+    so notes and other files LaTeX never reads do not trigger it. Without
+    a record, every file counts except the build state
+    (:attr:`~losalamos.documents.DocumentTeX.BUILD_SUFFIXES`) and the
+    in-folder ``main.pdf``.
     """
     pdf_mtime = pdf.stat().st_mtime
-    for f in doc_folder.rglob("*"):
+    tracked = _tracked_sources(doc_folder=doc_folder)
+    candidates = tracked if tracked is not None else doc_folder.rglob("*")
+    for f in candidates:
         if not f.is_file() or f.name.lower().endswith(DocumentTeX.BUILD_SUFFIXES):
             continue
         if f.parent == doc_folder and f.name == "main.pdf":

@@ -139,6 +139,28 @@ class TestManageDocuments(unittest.TestCase):
         finally:
             aux.unlink()
 
+    def test_source_is_newer_uses_latexmk_record(self):
+        """With main.fdb_latexmk, only tracked inputs count; notes do not."""
+        pdf = md._list_pdfs(pj=self.pj, row=self.row)[-1]
+        self._set_mtime(path=pdf, offset=0)
+        self._set_mtime(path=self.main_tex, offset=-100)
+        fdb = self.src / "main.fdb_latexmk"
+        fdb.write_text(
+            '# Fdb version 4\n["pdflatex"] 1 "main.tex" "main.pdf" "main" 1 0\n'
+            '  "main.tex" 1 10 abc ""\n'
+            '  "main.aux" 1 10 abc "pdflatex"\n'
+        )
+        notes = self.src / "NOTES.md"
+        notes.write_text("n")
+        self._set_mtime(path=notes, offset=100)
+        try:
+            self.assertFalse(md._source_is_newer(doc_folder=self.src, pdf=pdf))
+            self._set_mtime(path=self.main_tex, offset=100)
+            self.assertTrue(md._source_is_newer(doc_folder=self.src, pdf=pdf))
+        finally:
+            fdb.unlink()
+            notes.unlink()
+
     # -------------------------------------------------------------------
     # Navigation
     # -------------------------------------------------------------------
