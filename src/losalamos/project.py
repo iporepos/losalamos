@@ -2112,6 +2112,61 @@ class Project(FileSys):
             return {}
         return df.iloc[-1].to_dict()
 
+    def _locate_transfer_note(self, name) -> Path:
+        """
+        Locate a transfer note file by its ``name`` field.
+
+        Scans the project the same way as :meth:`get_transfers`, so notes
+        moved out of ``budget/`` are still found.
+
+        :param name: Transfer name, e.g. ``"INFLOW_C001_T003"``.
+        :type name: str
+        :raises FileNotFoundError: If no transfer note has that name.
+        :returns: Path to the transfer note.
+        :rtype: pathlib.Path
+        """
+        for md_file in Path(self.folder_root).rglob("*.md"):
+            meta = NoteBasic.parse_metadata(note_file=md_file)
+            if not meta or meta.get("note_type") != "transfer":
+                continue
+            if str(meta.get("name", "")) == name:
+                return md_file
+        raise FileNotFoundError(f"Transfer note not found: '{name}'")
+
+    def update_transfer(self, name, status=None, date=None):
+        """
+        Update the status and/or date of an existing transfer note.
+
+        Only the fields passed as non-``None`` are changed; everything else
+        in the note is kept.
+
+        :param name: Transfer name, e.g. ``"INFLOW_C001_T003"``.
+        :type name: str
+        :param status: New status, e.g. ``"executed"``. Typical values are
+            listed in :meth:`add_transfer`.
+        :type status: str or None
+        :param date: New date, e.g. ``"2026-09-02"``.
+        :type date: str or None
+        :raises FileNotFoundError: If no transfer note has that name.
+        :returns: The updated transfer note.
+        :rtype: losalamos.notes.NoteTransfer
+        """
+        note_file = self._locate_transfer_note(name=name)
+        note = NoteTransfer(name=name, alias=name)
+        note.load(file_note=note_file)
+        if status is not None:
+            note.metadata["status"] = status
+        if date is not None:
+            note.metadata["date"] = date
+        # loading strips the quotes around wiki links; unquoted [[...]]
+        # would be read back as a nested YAML list
+        for key, value in note.metadata.items():
+            if isinstance(value, str) and value.strip("\"'").startswith("[["):
+                note.metadata[key] = NoteTransfer.wiki_link(value)
+        note.update()
+        note.save()
+        return note
+
     def _localize_doc_type(self, asset_type) -> str:
         """
         Return the human-readable document type label for the project's language.

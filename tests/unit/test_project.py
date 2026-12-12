@@ -1440,6 +1440,57 @@ class TestGetTransfers(unittest.TestCase):
         self.assertEqual(len(df), 0)
 
 
+class TestUpdateTransfer(unittest.TestCase):
+    """Project.update_transfer() changes status/date on disk and keeps the rest."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = Path(tempfile.mkdtemp(prefix="transfer_update_"))
+        cls._pj = _make_bare_project(cls._tmp)
+        note = cls._pj.add_transfer(
+            direction="inflow",
+            date="2026-09-01",
+            account="a",
+            value=100,
+            status="expected",
+            payer="Acme Corp",
+        )
+        cls._name = note.metadata["name"]
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls._tmp, ignore_errors=True)
+
+    def _row(self):
+        df = self._pj.get_transfers()
+        return df[df["name"] == self._name].iloc[0]
+
+    def test_status_and_date_updated_on_disk(self):
+        self._pj.update_transfer(name=self._name, status="executed", date="2026-09-05")
+        row = self._row()
+        self.assertEqual(row["status"], "executed")
+        self.assertEqual(str(row["date"]), "2026-09-05")
+
+    def test_none_fields_and_others_kept(self):
+        before = self._row()
+        self._pj.update_transfer(name=self._name, status="issued")
+        after = self._row()
+        self.assertEqual(str(after["date"]), str(before["date"]))
+        self.assertEqual(after["value"], before["value"])
+
+    def test_wiki_links_stay_quoted(self):
+        """Unquoted [[...]] would be parsed back as a nested YAML list."""
+        self._pj.update_transfer(name=self._name, status="executed")
+        content = self._pj._locate_transfer_note(name=self._name).read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('payer: "[[Acme Corp]]"', content)
+
+    def test_unknown_name_raises(self):
+        with self.assertRaises(FileNotFoundError):
+            self._pj.update_transfer(name="INFLOW_nope_T999", status="executed")
+
+
 class TestGetLatestTransfer(unittest.TestCase):
     """Project.get_latest_transfer() -- 'copy from previous' lookup."""
 

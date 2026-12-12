@@ -24,7 +24,11 @@ for editing, building, and viewing, but cannot be created from there directly.
 
 **Navigation**
 
-- Home page: ``I`` add inflow / ``O`` add outflow / ``P`` back / ``Q`` quit.
+- Project page: a number opens that transfer / ``I`` add inflow /
+  ``O`` add outflow / ``P`` back / ``Q`` quit.
+- Transfer page: ``S`` change status and date / ``E`` open the note /
+  ``L`` open the linked invoice or receipt in the document manager /
+  ``P`` back / ``Q`` quit.
 - Confirmation: ``ENTER`` or ``y`` to confirm, ``c`` to cancel, ``q`` to quit.
 
 """
@@ -49,7 +53,19 @@ from losalamos.tools.new_project import (
     _pick_item,
     _Quit as _PartyQuit,
 )
-from losalamos.tools.manage_documents import _read_project_title
+from losalamos.tools.manage_documents import (
+    _read_project_title,
+    _open_in_explorer,
+    _document_home,
+    _Quit as _DocQuit,
+)
+
+
+# CONSTANTS
+# ***********************************************************************
+
+# Status values offered by the status picker (see Project.add_transfer)
+_STATUSES = ["expected", "issued", "executed", "canceled", "prospected"]
 
 
 # EXCEPTIONS
@@ -375,12 +391,174 @@ def _action_add_outflow(pj) -> None:
     print(get_message(f"Transfer : {transfer.metadata['name']}"))
 
 
+def _print_transfer_info(row: dict) -> None:
+    """Print the main fields of a transfer, with wiki links cleaned."""
+    value = f"{row['value']} {row['currency'] or ''}".strip()
+    fields = [
+        ("Direction", str(row["direction"] or "").upper()),
+        ("Status", row["status"]),
+        ("Value", value),
+        ("Date", row["date"]),
+        ("Payer", _clean_link(row["payer"])),
+        ("Receiver", _clean_link(row["receiver"])),
+        ("Invoice", _clean_link(row["file_invoice"])),
+        ("Receipt", _clean_link(row["file_receipt"])),
+    ]
+    for label, field in fields:
+        print(f"  {label:<12}: {field or '—'}")
+    print()
+
+
+def _pick_status(current: str | None) -> str | None:
+    """
+    Interactive transfer status picker.
+
+    :param current: Current status, marked in the list.
+    :returns: Selected status, or ``None`` when cancelled.
+    :raises _Quit: When the user enters ``q``.
+    """
+    print()
+    for i, status in enumerate(_STATUSES):
+        mark = "  (current)" if status == current else ""
+        print(f"  [{i + 1}]  {status}{mark}")
+    print()
+    n = len(_STATUSES)
+    while True:
+        choice = input(f"  Status  [1-{n} / ENTER=cancel / q=quit]: ").strip()
+        if choice.lower() == "q":
+            raise _Quit()
+        if choice == "":
+            return None
+        try:
+            idx = int(choice) - 1
+            if 0 <= idx < n:
+                return _STATUSES[idx]
+            print(f"  Out of range (1–{n}). Try again.\n")
+        except ValueError:
+            print("  Enter a number.\n")
+
+
+def _action_status(pj, row: dict) -> None:
+    """Interactive change-status flow; the date is optional (ENTER keeps it)."""
+    heading_subsection("Change status")
+    status = _pick_status(current=row["status"])
+    if status is None:
+        return
+    date = _ask_transfer_date(previous=row["date"] or None)
+
+    print()
+    print(get_message(f"Status   : {row['status'] or '—'} -> {status}"))
+    print(get_message(f"Date     : {date or row['date'] or '—'}"))
+    print()
+
+    if not _confirm():
+        print(get_message("Cancelled."))
+        return
+    pj.update_transfer(name=row["name"], status=status, date=date)
+    print(get_message("Transfer updated."))
+
+
+def _action_edit(pj, row: dict) -> None:
+    """Open the transfer note in the system default application."""
+    try:
+        note_file = pj._locate_transfer_note(name=row["name"])
+    except FileNotFoundError as exc:
+        print(get_warning(str(exc)))
+        return
+    print(get_message(f"Opening : {note_file}"))
+    _open_in_explorer(path=note_file)
+
+
+def _action_linked(pj, row: dict) -> str | None:
+    """
+    Open the linked invoice or receipt on its document manager page.
+
+    :returns: ``"quit"`` when the user quits from the document page,
+        otherwise ``None``.
+    :raises _Quit: When the user enters ``q`` at the picker.
+    """
+    links = {
+        "i": _clean_link(row["file_invoice"]),
+        "r": _clean_link(row["file_receipt"]),
+    }
+    links = {k: v for k, v in links.items() if v}
+    if not links:
+        print(get_message("No linked invoice or receipt."))
+        return None
+
+    if len(links) == 1:
+        name = next(iter(links.values()))
+    else:
+        print(f"  [I] Invoice ({links['i']})    [R] Receipt ({links['r']})")
+        choice = input("  Open  [I/R / ENTER=cancel / q=quit]: ").strip().lower()
+        if choice == "q":
+            raise _Quit()
+        if choice not in links:
+            return None
+        name = links[choice]
+
+    assets = pj.get_assets()
+    match = assets[assets["name"] == name]
+    if match.empty:
+        print(get_warning(f"Document not found: '{name}'"))
+        return None
+    if _document_home(pj=pj, row=match.iloc[0].to_dict()) == "quit":
+        return "quit"
+    return None
+
+
+def _transfer_home(pj, name: str) -> str:
+    """
+    Transfer page loop: transfer-level actions on a single transfer.
+
+    Re-reads the transfer on each iteration so a status change shows up
+    immediately.
+
+    :param pj: Loaded project.
+    :param name: Transfer name, e.g. ``"INFLOW_C001_T003"``.
+    :returns: ``"quit"`` to exit the tool or ``"back"`` to return to the
+        project page.
+    """
+    while True:
+        df = pj.get_transfers()
+        match = df[df["name"] == name]
+        if match.empty:
+            print(get_warning(f"Transfer not found: '{name}'"))
+            return "back"
+        row = match.iloc[0].to_dict()
+
+        heading_subsection(f"Transfer — {name}")
+        _print_transfer_info(row=row)
+
+        print("  [S] Change status    [E] Edit note    [L] Linked document")
+        print("  [P] Back             [Q] Quit")
+        print()
+
+        choice = input("  Select: ").strip().lower()
+        print()
+
+        if choice == "q":
+            return "quit"
+        if choice == "p":
+            return "back"
+        if choice == "s":
+            _action_status(pj=pj, row=row)
+        elif choice == "e":
+            _action_edit(pj=pj, row=row)
+        elif choice == "l":
+            if _action_linked(pj=pj, row=row) == "quit":
+                return "quit"
+        else:
+            print("  Enter S, E, L, P, or Q.\n")
+
+
 def _home(pj, project_info: dict) -> str:
     """
-    Home page loop for a selected project's budget.
+    Project page loop: lists transfers and handles project-level actions.
 
-    Reloads the project on each iteration so the transfer list is always
-    current after an add action.
+    Entering a transfer number opens its transfer page. Reloads the project
+    on each iteration so the transfer list is always current after an add
+    or a status change.
 
     :returns: ``"quit"`` to exit the tool or ``"projects"`` to return to the
         caller (the vault manager's manager picker, or the project list).
@@ -392,10 +570,12 @@ def _home(pj, project_info: dict) -> str:
         heading_subsection(f"{project_info['name']}  —  {project_info['title']}")
         _print_transfers(transfer_df)
 
+        n = len(transfer_df)
+        range_hint = f"1-{n} / " if n else ""
         print("  [I] Add inflow    [O] Add outflow    [P] Back    [Q] Quit")
         print()
 
-        choice = input("  Select: ").strip().lower()
+        choice = input(f"  Select  [{range_hint}I / O / P / Q]: ").strip().lower()
         print()
 
         if choice == "q":
@@ -404,8 +584,24 @@ def _home(pj, project_info: dict) -> str:
             return "projects"
         if choice == "i":
             _action_add_inflow(pj=pj)
-        elif choice == "o":
+            continue
+        if choice == "o":
             _action_add_outflow(pj=pj)
+            continue
+
+        # Numeric choice -> transfer page
+        # --------------------------------------------------
+        try:
+            idx = int(choice) - 1
+        except ValueError:
+            print("  Enter a number, I, O, P, or Q.\n")
+            continue
+        if not 0 <= idx < n:
+            print(f"  Out of range (1–{n}). Try again.\n")
+            continue
+        result = _transfer_home(pj=pj, name=transfer_df["name"].iloc[idx])
+        if result == "quit":
+            return "quit"
 
 
 def run(project_folder: str, vault: str = None) -> None:
@@ -435,7 +631,7 @@ def run(project_folder: str, vault: str = None) -> None:
 
     try:
         _home(pj=pj, project_info=project_info)
-    except (_Quit, _PartyQuit):
+    except (_Quit, _PartyQuit, _DocQuit):
         pass
 
     print("\n  Goodbye.\n")
