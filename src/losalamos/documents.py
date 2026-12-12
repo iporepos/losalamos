@@ -492,9 +492,65 @@ class DocumentTeX(Document):
     BASE_TEMPLATE = FOLDER_TEMPLATES_DOCUMENTS / "tex/base"
     VARIANT_TEMPLATE = None
 
+    # Auxiliary files a build leaves next to the main file (``{stem}{suffix}``)
+    BUILD_SUFFIXES = (
+        ".aux",
+        ".log",
+        ".fls",
+        ".fdb_latexmk",
+        ".out",
+        ".toc",
+        ".lof",
+        ".lot",
+        ".synctex.gz",
+        ".xdv",
+        ".bbl",
+        ".bcf",
+        ".blg",
+        ".run.xml",
+        ".glo",
+        ".gls",
+        ".glg",
+        ".acn",
+        ".acr",
+        ".alg",
+        ".nlo",
+        ".nls",
+        ".nlg",
+        ".ist",
+        ".maf",
+        ".mtc",
+        ".mtc0",
+        ".lol",
+        ".lob",
+    )
+
     def __init__(self, name="MyDocTeX", alias="TeX"):
         super().__init__(name=name, alias=alias)
         self.is_main = True
+
+    def get_build_files(self):
+        """
+        List the build state files currently next to the main file.
+
+        Covers ``{stem}{suffix}`` for every :attr:`BUILD_SUFFIXES` entry,
+        the in-folder ``{stem}.pdf``, and ``.aux`` files anywhere below the
+        source folder (written by ``\\include``). These are what
+        :meth:`to_pdf` keeps when ``cleanup=False`` so ``latexmk`` can
+        build incrementally.
+
+        :returns: Existing build files; empty when :attr:`is_main` is ``False``.
+        :rtype: list[pathlib.Path]
+        """
+        if not self.is_main:
+            return []
+        source = self.file_data.absolute()
+        stem = source.stem
+        candidates = [source.parent / (stem + s) for s in self.BUILD_SUFFIXES]
+        candidates.append(source.with_suffix(".pdf"))
+        files = {p for p in candidates if p.is_file()}
+        files.update(source.parent.rglob("*.aux"))
+        return sorted(files)
 
     def load_data(self, file_data):
         """
@@ -548,7 +604,9 @@ class DocumentTeX(Document):
         :type file_output: str or pathlib.Path or None
         :param cleanup: If ``True`` (default), removes auxiliary files
             produced by ``latexmk`` after a successful compilation
-            (equivalent to ``latexmk -c``).
+            (equivalent to ``latexmk -c``), and the in-folder PDF when
+            *file_output* is given. If ``False``, both are kept so the next
+            call rebuilds incrementally (see :meth:`get_build_files`).
         :type cleanup: bool
         :param command: ``latexmk`` engine flag controlling the PDF backend.
             Common values: ``"pdf"`` (pdflatex), ``"pdflua"`` (lualatex),
@@ -605,10 +663,13 @@ class DocumentTeX(Document):
             # --------------------------------------------------
             default_pdf = source.with_suffix(".pdf")
 
+            # latexmk treats a missing PDF as out of date, so it only goes
+            # away together with the rest of the build state
             if file_output is not None:
                 target_path = Path(file_output).absolute()
                 shutil.copy2(default_pdf, target_path)
-                default_pdf.unlink()
+                if cleanup:
+                    default_pdf.unlink()
 
             # Cleanup auxiliary files — intentionally only reachable after a
             # successful compile so that .log and aux files survive on failure.
@@ -656,28 +717,8 @@ class DocumentTeX(Document):
             subprocess.run(cleanup_cmd, check=True)
 
             # Manual sweep for files latexmk -c never tracks
-            _extra_suffixes = {
-                ".bbl",
-                ".bcf",
-                ".run.xml",
-                ".glo",
-                ".gls",
-                ".glg",
-                ".acn",
-                ".acr",
-                ".alg",
-                ".nlo",
-                ".nls",
-                ".nlg",
-                ".ist",
-                ".maf",
-                ".mtc",
-                ".mtc0",
-                ".lol",
-                ".lob",
-            }
             stem = source.stem
-            for suffix in _extra_suffixes:
+            for suffix in self.BUILD_SUFFIXES:
                 leftover = source_dir / (stem + suffix)
                 if leftover.exists():
                     leftover.unlink()

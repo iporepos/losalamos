@@ -455,6 +455,58 @@ class TestDocumentTeXClean(unittest.TestCase):
         self.assertEqual(Path(os.getcwd()), original)
 
 
+class TestDocumentTeXBuildState(unittest.TestCase):
+    """Build state kept between builds: get_build_files and to_pdf(cleanup=False)."""
+
+    def setUp(self):
+        self.tmp_root = Path(tempfile.mkdtemp(prefix="build_state_test_"))
+        self.main = self.tmp_root / "main.tex"
+        self.main.write_text(
+            "\\documentclass{article}\\begin{document}hi\\end{document}\n"
+        )
+        self.doc = DocumentTeX(name="StateDoc", alias="SD")
+        self.doc.load_data(file_data=self.main)
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp_root, ignore_errors=True)
+
+    def _fake_compile(self, cmd, **kwargs):
+        """Stand-in for latexmk: writes main.pdf on compile calls."""
+        if "-c" not in cmd:
+            (self.tmp_root / "main.pdf").write_text("pdf")
+
+    def test_get_build_files(self):
+        (self.tmp_root / "chapters").mkdir()
+        for rel in ("main.aux", "main.run.xml", "main.pdf", "chapters/ch1.aux"):
+            (self.tmp_root / rel).write_text("x")
+        (self.tmp_root / "refs.bib").write_text("x")
+        names = {p.relative_to(self.tmp_root).as_posix() for p in self.doc.get_build_files()}
+        self.assertEqual(
+            names, {"main.aux", "main.run.xml", "main.pdf", "chapters/ch1.aux"}
+        )
+
+    def test_to_pdf_without_cleanup_keeps_pdf_and_skips_clean(self):
+        calls = []
+
+        def fake_run(cmd, **kwargs):
+            calls.append(list(cmd))
+            self._fake_compile(cmd)
+
+        target = self.tmp_root / "out.pdf"
+        with mock.patch("subprocess.run", side_effect=fake_run):
+            self.doc.to_pdf(file_output=target, cleanup=False)
+        self.assertTrue(target.is_file())
+        self.assertTrue((self.tmp_root / "main.pdf").is_file())
+        self.assertFalse(any("-c" in cmd for cmd in calls))
+
+    def test_to_pdf_with_cleanup_moves_pdf(self):
+        target = self.tmp_root / "out.pdf"
+        with mock.patch("subprocess.run", side_effect=self._fake_compile):
+            self.doc.to_pdf(file_output=target, cleanup=True)
+        self.assertTrue(target.is_file())
+        self.assertFalse((self.tmp_root / "main.pdf").exists())
+
+
 class TestLatexCompileError(unittest.TestCase):
     """
     to_pdf() error handling: cases that cannot be tested with real tools.

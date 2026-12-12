@@ -89,7 +89,7 @@ from pathlib import Path
 import losalamos
 from losalamos.notes import NoteBasic
 from losalamos.project import _load_config
-from losalamos.documents import LatexCompileError, DOCUMENT_TYPES
+from losalamos.documents import LatexCompileError, DOCUMENT_TYPES, DocumentTeX
 from losalamos.tools.core import *
 
 
@@ -133,22 +133,6 @@ _BUILD_METHOD = {
     "PROPOSAL": "build_proposal",
     "REPORT": "build_report",
     "PREPRINT": "build_preprint",
-}
-
-# latexmk leftovers ignored when checking if the source is newer than the PDF
-_AUX_SUFFIXES = {
-    ".aux",
-    ".log",
-    ".fls",
-    ".fdb_latexmk",
-    ".out",
-    ".toc",
-    ".bbl",
-    ".blg",
-    ".bcf",
-    ".xml",
-    ".xdv",
-    ".gz",
 }
 
 
@@ -328,11 +312,12 @@ def _source_is_newer(doc_folder: Path, pdf: Path) -> bool:
 
     The compiled PDF keeps its compile-time mtime (copied with
     :func:`shutil.copy2`), so it is comparable to the source files.
-    latexmk leftovers and the in-folder ``main.pdf`` are ignored.
+    Build state (:attr:`~losalamos.documents.DocumentTeX.BUILD_SUFFIXES`,
+    kept between builds) and the in-folder ``main.pdf`` are ignored.
     """
     pdf_mtime = pdf.stat().st_mtime
     for f in doc_folder.rglob("*"):
-        if not f.is_file() or f.suffix.lower() in _AUX_SUFFIXES:
+        if not f.is_file() or f.name.lower().endswith(DocumentTeX.BUILD_SUFFIXES):
             continue
         if f.parent == doc_folder and f.name == "main.pdf":
             continue
@@ -654,7 +639,12 @@ def _action_reset(pj, row: dict) -> None:
 
 
 def _action_clean(pj, row: dict) -> None:
-    """Interactive clean-document flow: remove latexmk auxiliary files."""
+    """
+    Interactive clean-document flow: remove latexmk auxiliary files.
+
+    Builds keep this state to stay incremental, so cleaning forces the
+    next build to run from scratch.
+    """
     heading_subsection("Clean document")
     name = row["name"]
     asset_type = str(row["asset_type"]).upper()

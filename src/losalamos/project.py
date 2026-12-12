@@ -2563,11 +2563,15 @@ class Project(FileSys):
 
         Locates the source via :meth:`_locate_document_source`, reads
         ``\\DocVersion`` via :meth:`_read_doc_version` (dots removed, ``V``
-        prefix added), compiles via ``latexmk`` with cleanup, ships the PDF to
+        prefix added), compiles via ``latexmk``, ships the PDF to
         ``{subfolder}/{asset_type}_{project}_{file_id}_{version}.pdf``, zips the
-        clean source tree to the same stem with a ``.zip`` extension (honoring
-        an optional ``zipskip`` file, see :meth:`_load_zip_skip`), and
-        updates ``asset_file`` in the sidecar note.
+        source tree to the same stem with a ``.zip`` extension (honoring an
+        optional ``zipskip`` file, see :meth:`_load_zip_skip`), and updates
+        ``asset_file`` in the sidecar note.
+
+        The compile keeps the build state (auxiliary files and the in-folder
+        PDF) so the next build is incremental; those files are left out of
+        the zip instead. Cleaning the document folder forces a full rebuild.
 
         :param asset_type: Asset type string in uppercase, e.g. ``"INVOICE"``.
         :type asset_type: str
@@ -2598,16 +2602,14 @@ class Project(FileSys):
         klass = DOCUMENT_TYPES[asset_type.lower()]
         doc = klass(name=name)
         doc.load_data(file_data=main_tex)
-        doc.to_pdf(file_output=pdf_output, cleanup=True)
+        doc.to_pdf(file_output=pdf_output, cleanup=False)
 
-        # Zip the clean source tree (aux files purged by to_pdf cleanup=True),
-        # minus whatever the optional zipskip file lists
+        # Zip the source tree minus the kept build state and whatever the
+        # optional zipskip file lists
+        skip = self._load_zip_skip(doc_folder=doc_folder)
+        skip.update(p.resolve() for p in doc.get_build_files())
         zip_path = target_dir / f"{stem}.zip"
-        self._zip_with_tqdm(
-            src_root=doc_folder,
-            dst_zip=zip_path,
-            skip=self._load_zip_skip(doc_folder=doc_folder),
-        )
+        self._zip_with_tqdm(src_root=doc_folder, dst_zip=zip_path, skip=skip)
 
         note_subfolder = _ASSET_NOTE_SUBFOLDER.get(asset_type, "inputs/documents")
         note_file = Path(self.folder_root) / note_subfolder / f"{name}.md"
@@ -2811,7 +2813,7 @@ class Project(FileSys):
         Compile a previously created invoice to PDF.
 
         Reads ``\\DocVersion`` from ``definitions/project.tex``, compiles
-        via ``latexmk`` with cleanup, and places the result at
+        incrementally via ``latexmk``, and places the result at
         ``admin/invoices/INVOICE_{project}_{file_id}_{version}.pdf``, next
         to the invoice's sidecar note.
         Updates the ``asset_file`` field in the sidecar note.
@@ -2831,7 +2833,7 @@ class Project(FileSys):
         Compile a previously created receipt to PDF.
 
         Reads ``\\DocVersion`` from ``definitions/project.tex``, compiles
-        via ``latexmk`` with cleanup, and places the result at
+        incrementally via ``latexmk``, and places the result at
         ``admin/invoices/RECEIPT_{project}_{file_id}_{version}.pdf``, next
         to the receipt's sidecar note.
         Updates the ``asset_file`` field in the sidecar note.
@@ -2875,7 +2877,7 @@ class Project(FileSys):
         Compile a previously created proposal to PDF.
 
         Reads ``\\DocVersion`` from ``definitions/project.tex``, compiles
-        via ``latexmk`` with cleanup, and places the result at
+        incrementally via ``latexmk``, and places the result at
         ``admin/proposals/PROPOSAL_{project}_{file_id}_{version}.pdf``.
         Updates the ``asset_file`` field in the sidecar note.
 
@@ -2918,7 +2920,7 @@ class Project(FileSys):
         Compile a previously created report to PDF.
 
         Reads ``\\DocVersion`` from ``definitions/project.tex``, compiles
-        via ``latexmk`` with cleanup, and places the result at
+        incrementally via ``latexmk``, and places the result at
         ``outputs/REPORT_{project}_{file_id}_{version}.pdf``.
         Updates the ``asset_file`` field in the sidecar note.
 
@@ -2968,7 +2970,7 @@ class Project(FileSys):
 
         Reads ``\\DocVersion`` via :meth:`_read_doc_version` (from
         ``definitions/metadata.tex`` for this branch), compiles via
-        ``latexmk`` with cleanup, and places the result at
+        ``latexmk`` (incremental), and places the result at
         ``outputs/PREPRINT_{project}_{file_id}_{version}.pdf``.
         Updates the ``asset_file`` field in the sidecar note.
 
