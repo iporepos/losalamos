@@ -1,5 +1,7 @@
 # Memory Log
 
+- 2026-12-12 — (user-approved dev/ change) dev/docs.py synced with plans: `delete_generated` now globs `./docs/generated/*.rst` (it was `./generated/*.rst`, which matched nothing from the repo root, so stale autosummary pages were never removed), and the new `delete_tutorials_outputs` removes `docs/tutorials/outputs` before each build. Left out plans' leftover `print(os.getcwd())`. Neither folder is tracked in git. Pending on the plans side: its dev/tests.py should run `tests` rather than `tests/unit`, as losalamos does.
+
 - 2026-12-12 — local .venv cleaned: uninstalled geopandas, fiona, tdqm and the packages only they used (pyogrio, pyproj, shapely, click-plugins, cligj); kept attrs, certifi, click and packaging, which other packages need. Refreshed the editable install (`pip install -e . --no-deps`) so its metadata matches the new pyproject. `pip check` is clean and the full suite passes.
 
 - 2026-12-12 — deleted src/losalamos/tools/database.py at the user's request (superseded by plans/databases.py) and dropped `geopandas` and `fiona` from the dependencies, plus `geopandas` from `autodoc_mock_imports` in docs/conf.py. Nothing imported the script; the full suite passes (348 tests, 37 skipped on Windows).

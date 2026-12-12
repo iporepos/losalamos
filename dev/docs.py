@@ -50,6 +50,7 @@ Examples
 
 # Native imports
 # =======================================================================
+import shutil
 import subprocess
 import webbrowser
 import glob, os
@@ -90,6 +91,7 @@ def build_docs(open_site=False):
     """
     # Clean generated files
     delete_generated()
+    delete_tutorials_outputs()
     # Run sphinx-build
     subprocess.run(
         ["sphinx-build", "-b", "html", str(DOCS_DIR), str(BUILD_DIR), "--write-all"],
@@ -108,13 +110,22 @@ def delete_generated():
     """
     Delete all ``rst`` generated files prior to build.
     """
-    ls_files = glob.glob("./generated/*.rst")
+    ls_files = glob.glob("./docs/generated/*.rst")
     if len(ls_files) == 0:
         pass
     else:
         for f in ls_files:
             os.remove(f)
     return None
+
+
+def delete_tutorials_outputs():
+    """
+    Delete the tutorials ``outputs`` folder prior to build.
+    """
+    target = Path("./docs/tutorials/outputs")
+    if target.is_dir():
+        shutil.rmtree(target)
 
 
 # CLASSES
