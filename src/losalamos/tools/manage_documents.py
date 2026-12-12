@@ -188,7 +188,8 @@ def _load_projects(branch_path: Path, branch: str) -> list[dict]:
 
     :param branch_path: Directory containing sibling project folders.
     :param branch: Branch name prefix, e.g. ``"Research"`` or ``"C"``.
-    :returns: List of dicts with keys ``name``, ``path``, ``title``.
+    :returns: List of dicts with keys ``name``, ``path``, ``title``,
+        ``alias`` (empty string when the project has none).
     :rtype: list[dict]
     """
     projects = []
@@ -202,30 +203,49 @@ def _load_projects(branch_path: Path, branch: str) -> list[dict]:
         tail = item.name[len(branch) :]
         digits = re.sub(r"^\D*", "", tail)
         if digits:
-            title = _read_project_title(project_path=item, name=item.name)
-            projects.append({"name": item.name, "path": item, "title": title})
+            fields = _read_project_fields(project_path=item, name=item.name)
+            projects.append({"name": item.name, "path": item, **fields})
     return projects
+
+
+def _read_project_fields(project_path: Path, name: str) -> dict:
+    """
+    Read title and alias from a project's main note without loading the full project.
+
+    :returns: Dict with ``title`` (``"—"`` when missing) and ``alias``
+        (empty string when missing).
+    """
+    note_file = project_path / f"{name}.md"
+    meta = NoteBasic.parse_metadata(note_file=note_file) if note_file.is_file() else {}
+    meta = meta or {}
+    title = str(meta.get("title") or "").strip("\"'").strip()
+    alias = str(meta.get("alias") or "").strip("\"'").strip()
+    return {"title": title or "—", "alias": alias}
 
 
 def _read_project_title(project_path: Path, name: str) -> str:
     """Read the title from a project's main note without loading the full project."""
-    note_file = project_path / f"{name}.md"
-    if not note_file.is_file():
-        return "—"
-    meta = NoteBasic.parse_metadata(note_file=note_file)
-    title = str(meta.get("title") or "").strip("\"'").strip()
-    return title if title else "—"
+    return _read_project_fields(project_path=project_path, name=name)["title"]
 
 
 def _print_projects(projects: list[dict]) -> None:
-    """Print a numbered project list."""
+    """
+    Print a numbered project list.
+
+    The alias column is sized to the longest alias (capped at 12) and
+    dropped when no project has one; the title takes the rest of an
+    80-column line.
+    """
+    w = min(max((len(p.get("alias", "")) for p in projects), default=0), 12)
+    title_max = 60 - (w + 2 if w else 0)
     print()
     for i, p in enumerate(projects):
         idx = f"[{i + 1:2d}]"
+        alias = f"{p.get('alias', '')[:w]:<{w}}  " if w else ""
         title = p["title"]
-        if len(title) > 45:
-            title = title[:42] + "..."
-        print(f"  {idx}  {p['name']:<10}  {title}")
+        if len(title) > title_max:
+            title = title[: title_max - 3] + "..."
+        print(f"  {idx}  {p['name']:<10}  {alias}{title}")
     print()
 
 
