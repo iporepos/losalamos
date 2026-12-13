@@ -1733,12 +1733,16 @@ class TestDocumentExtras(unittest.TestCase):
     def test_empty_or_missing_copies_nothing(self):
         self._set_extras({"all": "", "preprint": ""})
         self.assertEqual(
-            self._pj._apply_document_extras(doc_folder=self._doc, asset_type="PREPRINT"),
+            self._pj._apply_document_extras(
+                doc_folder=self._doc, asset_type="PREPRINT"
+            ),
             [],
         )
         self._pj.sources = {}
         self.assertEqual(
-            self._pj._apply_document_extras(doc_folder=self._doc, asset_type="PREPRINT"),
+            self._pj._apply_document_extras(
+                doc_folder=self._doc, asset_type="PREPRINT"
+            ),
             [],
         )
         self.assertFalse((self._doc / "CLAUDE.md").exists())

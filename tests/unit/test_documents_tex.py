@@ -480,7 +480,9 @@ class TestDocumentTeXBuildState(unittest.TestCase):
         for rel in ("main.aux", "main.run.xml", "main.pdf", "chapters/ch1.aux"):
             (self.tmp_root / rel).write_text("x")
         (self.tmp_root / "refs.bib").write_text("x")
-        names = {p.relative_to(self.tmp_root).as_posix() for p in self.doc.get_build_files()}
+        names = {
+            p.relative_to(self.tmp_root).as_posix() for p in self.doc.get_build_files()
+        }
         self.assertEqual(
             names, {"main.aux", "main.run.xml", "main.pdf", "chapters/ch1.aux"}
         )
