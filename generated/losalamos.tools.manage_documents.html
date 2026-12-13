@@ -475,9 +475,10 @@ project directly. Project and branch navigation is handled by the higher-level
 <p><strong>Skipping files in the source zip</strong></p>
 <p>Building a document also zips its source folder next to the PDF. Heavy
 content kept inside that folder (cached data, raw figure inputs) can be
-left out with an optional <code class="docutils literal notranslate"><span class="pre">zipskip</span></code> file at the document folder root,
-named <code class="docutils literal notranslate"><span class="pre">zipskip.toml</span></code>, <code class="docutils literal notranslate"><span class="pre">.yaml</span></code>, <code class="docutils literal notranslate"><span class="pre">.yml</span></code> or <code class="docutils literal notranslate"><span class="pre">.json</span></code> (first found
-wins). It is not shipped with the templates, so add it by hand when needed:</p>
+left out with a <code class="docutils literal notranslate"><span class="pre">zipskip</span></code> file at the document folder root, named
+<code class="docutils literal notranslate"><span class="pre">zipskip.toml</span></code>, <code class="docutils literal notranslate"><span class="pre">.yaml</span></code>, <code class="docutils literal notranslate"><span class="pre">.yml</span></code> or <code class="docutils literal notranslate"><span class="pre">.json</span></code> (first found wins).
+TeX templates ship a <code class="docutils literal notranslate"><span class="pre">zipskip.toml</span></code> with commented examples, so new
+documents start with one that skips nothing:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">folders</span></code> (<em>list</em>, optional) — folders to drop, with everything beneath.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">files</span></code> (<em>list</em>, optional) — files to drop.</p></li>
@@ -512,6 +513,52 @@ JSON</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
 <div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
 <span class="w">  </span><span class="nt">"folders"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"data/cache"</span><span class="p">,</span><span class="w"> </span><span class="s2">"figures/*/raw"</span><span class="p">],</span>
 <span class="w">  </span><span class="nt">"files"</span><span class="p">:</span><span class="w">   </span><span class="p">[</span><span class="s2">"**/*.parquet"</span><span class="p">]</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+</div>
+</div>
+<p><strong>Extra files in new documents</strong></p>
+<p>Files that are not part of the TeX template, such as agent instructions
+(<code class="docutils literal notranslate"><span class="pre">CLAUDE.md</span></code>, <code class="docutils literal notranslate"><span class="pre">.claude/</span></code>), can be copied into every new document from
+folders listed under <code class="docutils literal notranslate"><span class="pre">templates.documents.extras</span></code> in the project sources
+config. The <code class="docutils literal notranslate"><span class="pre">all</span></code> folder is copied first, then the one named after the
+document type, on top of the TeX tree; hidden files are included. Resetting
+a document copies them again. A <code class="docutils literal notranslate"><span class="pre">zipskip.toml</span></code> kept in an extras folder
+replaces the shipped one, which sets a default skip list for new documents.</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-3" name="sd-tab-set-1" type="radio">
+<label aria-controls="sd-tab-item-3-content" class="sd-tab-label" for="sd-tab-item-3">
+TOML</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
+<div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[templates.documents.extras]</span>
+<span class="n">all</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="s2">"C:/vault/doc_extras/common"</span>
+<span class="n">preprint</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"C:/vault/doc_extras/preprint"</span>
+</pre></div>
+</div>
+</div>
+<input id="sd-tab-item-4" name="sd-tab-set-1" type="radio">
+<label aria-controls="sd-tab-item-4-content" class="sd-tab-label" for="sd-tab-item-4">
+YAML</label><div class="sd-tab-content docutils" id="sd-tab-item-4-content">
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">templates</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">documents</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">extras</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">all</span><span class="p">:</span><span class="w">      </span><span class="l l-Scalar l-Scalar-Plain">C:/vault/doc_extras/common</span>
+<span class="w">      </span><span class="nt">preprint</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">C:/vault/doc_extras/preprint</span>
+</pre></div>
+</div>
+</div>
+<input id="sd-tab-item-5" name="sd-tab-set-1" type="radio">
+<label aria-controls="sd-tab-item-5-content" class="sd-tab-label" for="sd-tab-item-5">
+JSON</label><div class="sd-tab-content docutils" id="sd-tab-item-5-content">
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+<span class="w">  </span><span class="nt">"templates"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"documents"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"extras"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"all"</span><span class="p">:</span><span class="w">      </span><span class="s2">"C:/vault/doc_extras/common"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"preprint"</span><span class="p">:</span><span class="w"> </span><span class="s2">"C:/vault/doc_extras/preprint"</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
 </div>

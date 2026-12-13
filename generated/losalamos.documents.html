@@ -780,6 +780,30 @@ Subclasses set <a class="reference internal" href="#losalamos.documents.Document
 <span class="sig-name descname"><span class="pre">VARIANT_TEMPLATE</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#losalamos.documents.DocumentTeX.VARIANT_TEMPLATE" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
+<dl class="py attribute">
+<dt class="sig sig-object py" id="losalamos.documents.DocumentTeX.BUILD_SUFFIXES">
+<span class="sig-name descname"><span class="pre">BUILD_SUFFIXES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('.aux',</span> <span class="pre">'.log',</span> <span class="pre">'.fls',</span> <span class="pre">'.fdb_latexmk',</span> <span class="pre">'.out',</span> <span class="pre">'.toc',</span> <span class="pre">'.lof',</span> <span class="pre">'.lot',</span> <span class="pre">'.synctex.gz',</span> <span class="pre">'.xdv',</span> <span class="pre">'.bbl',</span> <span class="pre">'.bcf',</span> <span class="pre">'.blg',</span> <span class="pre">'.run.xml',</span> <span class="pre">'.glo',</span> <span class="pre">'.gls',</span> <span class="pre">'.glg',</span> <span class="pre">'.acn',</span> <span class="pre">'.acr',</span> <span class="pre">'.alg',</span> <span class="pre">'.nlo',</span> <span class="pre">'.nls',</span> <span class="pre">'.nlg',</span> <span class="pre">'.ist',</span> <span class="pre">'.maf',</span> <span class="pre">'.mtc',</span> <span class="pre">'.mtc0',</span> <span class="pre">'.lol',</span> <span class="pre">'.lob')</span></span><a class="headerlink" href="#losalamos.documents.DocumentTeX.BUILD_SUFFIXES" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="losalamos.documents.DocumentTeX.get_build_files">
+<span class="sig-name descname"><span class="pre">get_build_files</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/losalamos/documents.html#DocumentTeX.get_build_files"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#losalamos.documents.DocumentTeX.get_build_files" title="Link to this definition">#</a></dt>
+<dd><p>List the build state files currently next to the main file.</p>
+<p>Covers <code class="docutils literal notranslate"><span class="pre">{stem}{suffix}</span></code> for every <a class="reference internal" href="#losalamos.documents.DocumentTeX.BUILD_SUFFIXES" title="losalamos.documents.DocumentTeX.BUILD_SUFFIXES"><code class="xref py py-attr docutils literal notranslate"><span class="pre">BUILD_SUFFIXES</span></code></a> entry,
+the in-folder <code class="docutils literal notranslate"><span class="pre">{stem}.pdf</span></code>, and <code class="docutils literal notranslate"><span class="pre">.aux</span></code> files anywhere below the
+source folder (written by <code class="docutils literal notranslate"><span class="pre">\include</span></code>). These are what
+<a class="reference internal" href="#losalamos.documents.DocumentTeX.to_pdf" title="losalamos.documents.DocumentTeX.to_pdf"><code class="xref py py-meth docutils literal notranslate"><span class="pre">to_pdf()</span></code></a> keeps when <code class="docutils literal notranslate"><span class="pre">cleanup=False</span></code> so <code class="docutils literal notranslate"><span class="pre">latexmk</span></code> can
+build incrementally.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Existing build files; empty when <code class="xref py py-attr docutils literal notranslate"><span class="pre">is_main</span></code> is <code class="docutils literal notranslate"><span class="pre">False</span></code>.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>list[pathlib.Path]</p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="losalamos.documents.DocumentTeX.load_data">
 <span class="sig-name descname"><span class="pre">load_data</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">file_data</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/losalamos/documents.html#DocumentTeX.load_data"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#losalamos.documents.DocumentTeX.load_data" title="Link to this definition">#</a></dt>
@@ -825,7 +849,9 @@ without requiring a global <code class="docutils literal notranslate"><span clas
 file.</p></li>
 <li><p><strong>cleanup</strong> (<em>bool</em>) – If <code class="docutils literal notranslate"><span class="pre">True</span></code> (default), removes auxiliary files
 produced by <code class="docutils literal notranslate"><span class="pre">latexmk</span></code> after a successful compilation
-(equivalent to <code class="docutils literal notranslate"><span class="pre">latexmk</span> <span class="pre">-c</span></code>).</p></li>
+(equivalent to <code class="docutils literal notranslate"><span class="pre">latexmk</span> <span class="pre">-c</span></code>), and the in-folder PDF when
+<em>file_output</em> is given. If <code class="docutils literal notranslate"><span class="pre">False</span></code>, both are kept so the next
+call rebuilds incrementally (see <a class="reference internal" href="#losalamos.documents.DocumentTeX.get_build_files" title="losalamos.documents.DocumentTeX.get_build_files"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_build_files()</span></code></a>).</p></li>
 <li><p><strong>command</strong> (<em>str</em>) – <code class="docutils literal notranslate"><span class="pre">latexmk</span></code> engine flag controlling the PDF backend.
 Common values: <code class="docutils literal notranslate"><span class="pre">&quot;pdf&quot;</span></code> (pdflatex), <code class="docutils literal notranslate"><span class="pre">&quot;pdflua&quot;</span></code> (lualatex),
 <code class="docutils literal notranslate"><span class="pre">&quot;pdfxe&quot;</span></code> (xelatex).</p></li>
@@ -1682,6 +1708,8 @@ a <code class="docutils literal notranslate"><span class="pre">PAID</span></code
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#losalamos.documents.DocumentTeX"><code class="docutils literal notranslate"><span class="pre">DocumentTeX</span></code></a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#losalamos.documents.DocumentTeX.BASE_TEMPLATE"><code class="docutils literal notranslate"><span class="pre">DocumentTeX.BASE_TEMPLATE</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#losalamos.documents.DocumentTeX.VARIANT_TEMPLATE"><code class="docutils literal notranslate"><span class="pre">DocumentTeX.VARIANT_TEMPLATE</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#losalamos.documents.DocumentTeX.BUILD_SUFFIXES"><code class="docutils literal notranslate"><span class="pre">DocumentTeX.BUILD_SUFFIXES</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#losalamos.documents.DocumentTeX.get_build_files"><code class="docutils literal notranslate"><span class="pre">DocumentTeX.get_build_files()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#losalamos.documents.DocumentTeX.load_data"><code class="docutils literal notranslate"><span class="pre">DocumentTeX.load_data()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#losalamos.documents.DocumentTeX.to_pdf"><code class="docutils literal notranslate"><span class="pre">DocumentTeX.to_pdf()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#losalamos.documents.DocumentTeX.clean"><code class="docutils literal notranslate"><span class="pre">DocumentTeX.clean()</span></code></a></li>

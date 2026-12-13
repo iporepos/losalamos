@@ -930,9 +930,68 @@
     <span class="n">BASE_TEMPLATE</span> <span class="o">=</span> <span class="n">FOLDER_TEMPLATES_DOCUMENTS</span> <span class="o">/</span> <span class="s2">"tex/base"</span>
     <span class="n">VARIANT_TEMPLATE</span> <span class="o">=</span> <span class="kc">None</span>
 
+    <span class="c1"># Auxiliary files a build leaves next to the main file (``{stem}{suffix}``)</span>
+    <span class="n">BUILD_SUFFIXES</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="s2">".aux"</span><span class="p">,</span>
+        <span class="s2">".log"</span><span class="p">,</span>
+        <span class="s2">".fls"</span><span class="p">,</span>
+        <span class="s2">".fdb_latexmk"</span><span class="p">,</span>
+        <span class="s2">".out"</span><span class="p">,</span>
+        <span class="s2">".toc"</span><span class="p">,</span>
+        <span class="s2">".lof"</span><span class="p">,</span>
+        <span class="s2">".lot"</span><span class="p">,</span>
+        <span class="s2">".synctex.gz"</span><span class="p">,</span>
+        <span class="s2">".xdv"</span><span class="p">,</span>
+        <span class="s2">".bbl"</span><span class="p">,</span>
+        <span class="s2">".bcf"</span><span class="p">,</span>
+        <span class="s2">".blg"</span><span class="p">,</span>
+        <span class="s2">".run.xml"</span><span class="p">,</span>
+        <span class="s2">".glo"</span><span class="p">,</span>
+        <span class="s2">".gls"</span><span class="p">,</span>
+        <span class="s2">".glg"</span><span class="p">,</span>
+        <span class="s2">".acn"</span><span class="p">,</span>
+        <span class="s2">".acr"</span><span class="p">,</span>
+        <span class="s2">".alg"</span><span class="p">,</span>
+        <span class="s2">".nlo"</span><span class="p">,</span>
+        <span class="s2">".nls"</span><span class="p">,</span>
+        <span class="s2">".nlg"</span><span class="p">,</span>
+        <span class="s2">".ist"</span><span class="p">,</span>
+        <span class="s2">".maf"</span><span class="p">,</span>
+        <span class="s2">".mtc"</span><span class="p">,</span>
+        <span class="s2">".mtc0"</span><span class="p">,</span>
+        <span class="s2">".lol"</span><span class="p">,</span>
+        <span class="s2">".lob"</span><span class="p">,</span>
+    <span class="p">)</span>
+
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"MyDocTeX"</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="s2">"TeX"</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="n">alias</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">is_main</span> <span class="o">=</span> <span class="kc">True</span>
+
+<div class="viewcode-block" id="DocumentTeX.get_build_files">
+<a class="viewcode-back" href="../../generated/losalamos.documents.html#losalamos.documents.DocumentTeX.get_build_files">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_build_files</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        List the build state files currently next to the main file.</span>
+
+<span class="sd">        Covers ``{stem}{suffix}`` for every :attr:`BUILD_SUFFIXES` entry,</span>
+<span class="sd">        the in-folder ``{stem}.pdf``, and ``.aux`` files anywhere below the</span>
+<span class="sd">        source folder (written by ``\\include``). These are what</span>
+<span class="sd">        :meth:`to_pdf` keeps when ``cleanup=False`` so ``latexmk`` can</span>
+<span class="sd">        build incrementally.</span>
+
+<span class="sd">        :returns: Existing build files; empty when :attr:`is_main` is ``False``.</span>
+<span class="sd">        :rtype: list[pathlib.Path]</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_main</span><span class="p">:</span>
+            <span class="k">return</span> <span class="p">[]</span>
+        <span class="n">source</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">file_data</span><span class="o">.</span><span class="n">absolute</span><span class="p">()</span>
+        <span class="n">stem</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">stem</span>
+        <span class="n">candidates</span> <span class="o">=</span> <span class="p">[</span><span class="n">source</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="p">(</span><span class="n">stem</span> <span class="o">+</span> <span class="n">s</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">BUILD_SUFFIXES</span><span class="p">]</span>
+        <span class="n">candidates</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">source</span><span class="o">.</span><span class="n">with_suffix</span><span class="p">(</span><span class="s2">".pdf"</span><span class="p">))</span>
+        <span class="n">files</span> <span class="o">=</span> <span class="p">{</span><span class="n">p</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">candidates</span> <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">is_file</span><span class="p">()}</span>
+        <span class="n">files</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">source</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">rglob</span><span class="p">(</span><span class="s2">"*.aux"</span><span class="p">))</span>
+        <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">files</span><span class="p">)</span></div>
+
 
 <div class="viewcode-block" id="DocumentTeX.load_data">
 <a class="viewcode-back" href="../../generated/losalamos.documents.html#losalamos.documents.DocumentTeX.load_data">[docs]</a>
@@ -991,7 +1050,9 @@
 <span class="sd">        :type file_output: str or pathlib.Path or None</span>
 <span class="sd">        :param cleanup: If ``True`` (default), removes auxiliary files</span>
 <span class="sd">            produced by ``latexmk`` after a successful compilation</span>
-<span class="sd">            (equivalent to ``latexmk -c``).</span>
+<span class="sd">            (equivalent to ``latexmk -c``), and the in-folder PDF when</span>
+<span class="sd">            *file_output* is given. If ``False``, both are kept so the next</span>
+<span class="sd">            call rebuilds incrementally (see :meth:`get_build_files`).</span>
 <span class="sd">        :type cleanup: bool</span>
 <span class="sd">        :param command: ``latexmk`` engine flag controlling the PDF backend.</span>
 <span class="sd">            Common values: ``"pdf"`` (pdflatex), ``"pdflua"`` (lualatex),</span>
@@ -1048,10 +1109,13 @@
             <span class="c1"># --------------------------------------------------</span>
             <span class="n">default_pdf</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">with_suffix</span><span class="p">(</span><span class="s2">".pdf"</span><span class="p">)</span>
 
+            <span class="c1"># latexmk treats a missing PDF as out of date, so it only goes</span>
+            <span class="c1"># away together with the rest of the build state</span>
             <span class="k">if</span> <span class="n">file_output</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="n">target_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">file_output</span><span class="p">)</span><span class="o">.</span><span class="n">absolute</span><span class="p">()</span>
                 <span class="n">shutil</span><span class="o">.</span><span class="n">copy2</span><span class="p">(</span><span class="n">default_pdf</span><span class="p">,</span> <span class="n">target_path</span><span class="p">)</span>
-                <span class="n">default_pdf</span><span class="o">.</span><span class="n">unlink</span><span class="p">()</span>
+                <span class="k">if</span> <span class="n">cleanup</span><span class="p">:</span>
+                    <span class="n">default_pdf</span><span class="o">.</span><span class="n">unlink</span><span class="p">()</span>
 
             <span class="c1"># Cleanup auxiliary files — intentionally only reachable after a</span>
             <span class="c1"># successful compile so that .log and aux files survive on failure.</span>
@@ -1102,28 +1166,8 @@
             <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">cleanup_cmd</span><span class="p">,</span> <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
             <span class="c1"># Manual sweep for files latexmk -c never tracks</span>
-            <span class="n">_extra_suffixes</span> <span class="o">=</span> <span class="p">{</span>
-                <span class="s2">".bbl"</span><span class="p">,</span>
-                <span class="s2">".bcf"</span><span class="p">,</span>
-                <span class="s2">".run.xml"</span><span class="p">,</span>
-                <span class="s2">".glo"</span><span class="p">,</span>
-                <span class="s2">".gls"</span><span class="p">,</span>
-                <span class="s2">".glg"</span><span class="p">,</span>
-                <span class="s2">".acn"</span><span class="p">,</span>
-                <span class="s2">".acr"</span><span class="p">,</span>
-                <span class="s2">".alg"</span><span class="p">,</span>
-                <span class="s2">".nlo"</span><span class="p">,</span>
-                <span class="s2">".nls"</span><span class="p">,</span>
-                <span class="s2">".nlg"</span><span class="p">,</span>
-                <span class="s2">".ist"</span><span class="p">,</span>
-                <span class="s2">".maf"</span><span class="p">,</span>
-                <span class="s2">".mtc"</span><span class="p">,</span>
-                <span class="s2">".mtc0"</span><span class="p">,</span>
-                <span class="s2">".lol"</span><span class="p">,</span>
-                <span class="s2">".lob"</span><span class="p">,</span>
-            <span class="p">}</span>
             <span class="n">stem</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">stem</span>
-            <span class="k">for</span> <span class="n">suffix</span> <span class="ow">in</span> <span class="n">_extra_suffixes</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">suffix</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">BUILD_SUFFIXES</span><span class="p">:</span>
                 <span class="n">leftover</span> <span class="o">=</span> <span class="n">source_dir</span> <span class="o">/</span> <span class="p">(</span><span class="n">stem</span> <span class="o">+</span> <span class="n">suffix</span><span class="p">)</span>
                 <span class="k">if</span> <span class="n">leftover</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
                     <span class="n">leftover</span><span class="o">.</span><span class="n">unlink</span><span class="p">()</span>

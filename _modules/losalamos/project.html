@@ -462,7 +462,7 @@
 <span class="c1"># Project-level imports</span>
 <span class="c1"># =======================================================================</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">losalamos.root</span><span class="w"> </span><span class="kn">import</span> <span class="n">FileSys</span><span class="p">,</span> <span class="n">MbaE</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">losalamos.documents</span><span class="w"> </span><span class="kn">import</span> <span class="n">DOCUMENT_TYPES</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">losalamos.documents</span><span class="w"> </span><span class="kn">import</span> <span class="n">DOCUMENT_TYPES</span><span class="p">,</span> <span class="n">DocumentTeX</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">losalamos.figures</span><span class="w"> </span><span class="kn">import</span> <span class="n">FIGURE_PARAMS</span><span class="p">,</span> <span class="n">FigureSVG</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">losalamos.notes</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">NoteProject</span><span class="p">,</span>
@@ -2803,6 +2803,44 @@
 
         <span class="n">metadata_tex</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_apply_document_extras</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">doc_folder</span><span class="p">,</span> <span class="n">asset_type</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Copy the configured extra folders into a document folder.</span>
+
+<span class="sd">        Reads ``templates.documents.extras`` from the sources config: the</span>
+<span class="sd">        ``all`` folder is copied first, then the one keyed by the document</span>
+<span class="sd">        type (e.g. ``preprint``), so type files win on a clash. Files are</span>
+<span class="sd">        copied as they are, hidden ones included (e.g. ``.claude/``), on top</span>
+<span class="sd">        of whatever the document folder holds. Missing keys and empty strings</span>
+<span class="sd">        mean nothing to copy.</span>
+
+<span class="sd">        :param doc_folder: Document folder to copy into.</span>
+<span class="sd">        :type doc_folder: str or pathlib.Path</span>
+<span class="sd">        :param asset_type: Asset type, e.g. ``"PREPRINT"`` (case-insensitive).</span>
+<span class="sd">        :type asset_type: str</span>
+<span class="sd">        :raises NotADirectoryError: If a configured extras path is not a folder.</span>
+<span class="sd">        :returns: The extras folders that were copied, in order.</span>
+<span class="sd">        :rtype: list[pathlib.Path]</span>
+<span class="sd">        """</span>
+        <span class="n">extras</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sources</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"templates"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"documents"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"extras"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">extras</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+            <span class="k">return</span> <span class="p">[]</span>
+
+        <span class="n">copied</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"all"</span><span class="p">,</span> <span class="n">asset_type</span><span class="o">.</span><span class="n">lower</span><span class="p">()):</span>
+            <span class="n">value</span> <span class="o">=</span> <span class="n">extras</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="ow">or</span> <span class="kc">None</span>
+            <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">src</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">src</span><span class="o">.</span><span class="n">is_dir</span><span class="p">():</span>
+                <span class="k">raise</span> <span class="ne">NotADirectoryError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"Extras folder 'templates.documents.extras.</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">' "</span>
+                    <span class="sa">f</span><span class="s2">"is not a valid directory: '</span><span class="si">{</span><span class="n">src</span><span class="si">}</span><span class="s2">'"</span>
+                <span class="p">)</span>
+            <span class="n">shutil</span><span class="o">.</span><span class="n">copytree</span><span class="p">(</span><span class="n">src</span><span class="p">,</span> <span class="n">doc_folder</span><span class="p">,</span> <span class="n">dirs_exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="n">copied</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">src</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">copied</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_standard_files_overlay</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the default files_overlay dict from ``admin/config/overlays/``."""</span>
         <span class="n">overlays_dir</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">folder_root</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"admin/config/overlays"</span>
@@ -2887,7 +2925,8 @@
 <span class="sd">        ``_ASSET_NOTE_SUBFOLDER`` for the given type (e.g. ``outputs/`` for</span>
 <span class="sd">        reports, ``admin/invoices/`` for invoices). Registers the document via</span>
 <span class="sd">        :meth:`add_document`, patches</span>
-<span class="sd">        ``definitions/project.tex`` with the asset identity fields, and</span>
+<span class="sd">        ``definitions/project.tex`` with the asset identity fields, copies the</span>
+<span class="sd">        configured extra folders (see :meth:`_apply_document_extras`), and</span>
 <span class="sd">        optionally rewrites the services table via</span>
 <span class="sd">        :meth:`~losalamos.documents.Document.apply_config`.</span>
 
@@ -2949,6 +2988,21 @@
                 <span class="n">file_id</span><span class="o">=</span><span class="n">asset_id</span><span class="p">,</span>
                 <span class="n">asset_type</span><span class="o">=</span><span class="n">asset_type</span><span class="p">,</span>
             <span class="p">)</span>
+        <span class="c1"># condensed documents keep only what the TeX reads; restore the</span>
+        <span class="c1"># figures folder (empty) and the shipped build support files</span>
+        <span class="c1"># (glossary/nomenclature rules, zipskip)</span>
+        <span class="p">(</span><span class="n">source_folder</span> <span class="o">/</span> <span class="s2">"figures"</span><span class="p">)</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">has_zip_skip</span> <span class="o">=</span> <span class="nb">any</span><span class="p">(</span>
+            <span class="p">(</span><span class="n">source_folder</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_ZIP_SKIP_STEM</span><span class="si">}{</span><span class="n">s</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span>
+            <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">_ZIP_SKIP_SUFFIXES</span>
+        <span class="p">)</span>
+        <span class="n">support</span> <span class="o">=</span> <span class="p">[(</span><span class="s2">"latexmkrc"</span><span class="p">,</span> <span class="p">(</span><span class="n">source_folder</span> <span class="o">/</span> <span class="s2">"latexmkrc"</span><span class="p">)</span><span class="o">.</span><span class="n">is_file</span><span class="p">())]</span>
+        <span class="n">support</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_ZIP_SKIP_STEM</span><span class="si">}</span><span class="s2">.toml"</span><span class="p">,</span> <span class="n">has_zip_skip</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">fname</span><span class="p">,</span> <span class="n">present</span> <span class="ow">in</span> <span class="n">support</span><span class="p">:</span>
+            <span class="n">shipped</span> <span class="o">=</span> <span class="n">DocumentTeX</span><span class="o">.</span><span class="n">BASE_TEMPLATE</span> <span class="o">/</span> <span class="n">fname</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">present</span> <span class="ow">and</span> <span class="n">shipped</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+                <span class="n">shutil</span><span class="o">.</span><span class="n">copy2</span><span class="p">(</span><span class="n">shipped</span><span class="p">,</span> <span class="n">source_folder</span> <span class="o">/</span> <span class="n">fname</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_apply_document_extras</span><span class="p">(</span><span class="n">doc_folder</span><span class="o">=</span><span class="n">source_folder</span><span class="p">,</span> <span class="n">asset_type</span><span class="o">=</span><span class="n">asset_type</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="n">config</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">doc</span><span class="o">.</span><span class="n">apply_config</span><span class="p">(</span><span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">)</span>
@@ -3079,11 +3133,15 @@
 
 <span class="sd">        Locates the source via :meth:`_locate_document_source`, reads</span>
 <span class="sd">        ``\\DocVersion`` via :meth:`_read_doc_version` (dots removed, ``V``</span>
-<span class="sd">        prefix added), compiles via ``latexmk`` with cleanup, ships the PDF to</span>
+<span class="sd">        prefix added), compiles via ``latexmk``, ships the PDF to</span>
 <span class="sd">        ``{subfolder}/{asset_type}_{project}_{file_id}_{version}.pdf``, zips the</span>
-<span class="sd">        clean source tree to the same stem with a ``.zip`` extension (honoring</span>
-<span class="sd">        an optional ``zipskip`` file, see :meth:`_load_zip_skip`), and</span>
-<span class="sd">        updates ``asset_file`` in the sidecar note.</span>
+<span class="sd">        source tree to the same stem with a ``.zip`` extension (honoring an</span>
+<span class="sd">        optional ``zipskip`` file, see :meth:`_load_zip_skip`), and updates</span>
+<span class="sd">        ``asset_file`` in the sidecar note.</span>
+
+<span class="sd">        The compile keeps the build state (auxiliary files and the in-folder</span>
+<span class="sd">        PDF) so the next build is incremental; those files are left out of</span>
+<span class="sd">        the zip instead. Cleaning the document folder forces a full rebuild.</span>
 
 <span class="sd">        :param asset_type: Asset type string in uppercase, e.g. ``"INVOICE"``.</span>
 <span class="sd">        :type asset_type: str</span>
@@ -3114,16 +3172,14 @@
         <span class="n">klass</span> <span class="o">=</span> <span class="n">DOCUMENT_TYPES</span><span class="p">[</span><span class="n">asset_type</span><span class="o">.</span><span class="n">lower</span><span class="p">()]</span>
         <span class="n">doc</span> <span class="o">=</span> <span class="n">klass</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
         <span class="n">doc</span><span class="o">.</span><span class="n">load_data</span><span class="p">(</span><span class="n">file_data</span><span class="o">=</span><span class="n">main_tex</span><span class="p">)</span>
-        <span class="n">doc</span><span class="o">.</span><span class="n">to_pdf</span><span class="p">(</span><span class="n">file_output</span><span class="o">=</span><span class="n">pdf_output</span><span class="p">,</span> <span class="n">cleanup</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">doc</span><span class="o">.</span><span class="n">to_pdf</span><span class="p">(</span><span class="n">file_output</span><span class="o">=</span><span class="n">pdf_output</span><span class="p">,</span> <span class="n">cleanup</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 
-        <span class="c1"># Zip the clean source tree (aux files purged by to_pdf cleanup=True),</span>
-        <span class="c1"># minus whatever the optional zipskip file lists</span>
+        <span class="c1"># Zip the source tree minus the kept build state and whatever the</span>
+        <span class="c1"># optional zipskip file lists</span>
+        <span class="n">skip</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_load_zip_skip</span><span class="p">(</span><span class="n">doc_folder</span><span class="o">=</span><span class="n">doc_folder</span><span class="p">)</span>
+        <span class="n">skip</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">doc</span><span class="o">.</span><span class="n">get_build_files</span><span class="p">())</span>
         <span class="n">zip_path</span> <span class="o">=</span> <span class="n">target_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">stem</span><span class="si">}</span><span class="s2">.zip"</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_zip_with_tqdm</span><span class="p">(</span>
-            <span class="n">src_root</span><span class="o">=</span><span class="n">doc_folder</span><span class="p">,</span>
-            <span class="n">dst_zip</span><span class="o">=</span><span class="n">zip_path</span><span class="p">,</span>
-            <span class="n">skip</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_load_zip_skip</span><span class="p">(</span><span class="n">doc_folder</span><span class="o">=</span><span class="n">doc_folder</span><span class="p">),</span>
-        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_zip_with_tqdm</span><span class="p">(</span><span class="n">src_root</span><span class="o">=</span><span class="n">doc_folder</span><span class="p">,</span> <span class="n">dst_zip</span><span class="o">=</span><span class="n">zip_path</span><span class="p">,</span> <span class="n">skip</span><span class="o">=</span><span class="n">skip</span><span class="p">)</span>
 
         <span class="n">note_subfolder</span> <span class="o">=</span> <span class="n">_ASSET_NOTE_SUBFOLDER</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">asset_type</span><span class="p">,</span> <span class="s2">"inputs/documents"</span><span class="p">)</span>
         <span class="n">note_file</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">folder_root</span><span class="p">)</span> <span class="o">/</span> <span class="n">note_subfolder</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.md"</span>
@@ -3338,7 +3394,7 @@
 <span class="sd">        Compile a previously created invoice to PDF.</span>
 
 <span class="sd">        Reads ``\\DocVersion`` from ``definitions/project.tex``, compiles</span>
-<span class="sd">        via ``latexmk`` with cleanup, and places the result at</span>
+<span class="sd">        incrementally via ``latexmk``, and places the result at</span>
 <span class="sd">        ``admin/invoices/INVOICE_{project}_{file_id}_{version}.pdf``, next</span>
 <span class="sd">        to the invoice's sidecar note.</span>
 <span class="sd">        Updates the ``asset_file`` field in the sidecar note.</span>
@@ -3361,7 +3417,7 @@
 <span class="sd">        Compile a previously created receipt to PDF.</span>
 
 <span class="sd">        Reads ``\\DocVersion`` from ``definitions/project.tex``, compiles</span>
-<span class="sd">        via ``latexmk`` with cleanup, and places the result at</span>
+<span class="sd">        incrementally via ``latexmk``, and places the result at</span>
 <span class="sd">        ``admin/invoices/RECEIPT_{project}_{file_id}_{version}.pdf``, next</span>
 <span class="sd">        to the receipt's sidecar note.</span>
 <span class="sd">        Updates the ``asset_file`` field in the sidecar note.</span>
@@ -3411,7 +3467,7 @@
 <span class="sd">        Compile a previously created proposal to PDF.</span>
 
 <span class="sd">        Reads ``\\DocVersion`` from ``definitions/project.tex``, compiles</span>
-<span class="sd">        via ``latexmk`` with cleanup, and places the result at</span>
+<span class="sd">        incrementally via ``latexmk``, and places the result at</span>
 <span class="sd">        ``admin/proposals/PROPOSAL_{project}_{file_id}_{version}.pdf``.</span>
 <span class="sd">        Updates the ``asset_file`` field in the sidecar note.</span>
 
@@ -3460,7 +3516,7 @@
 <span class="sd">        Compile a previously created report to PDF.</span>
 
 <span class="sd">        Reads ``\\DocVersion`` from ``definitions/project.tex``, compiles</span>
-<span class="sd">        via ``latexmk`` with cleanup, and places the result at</span>
+<span class="sd">        incrementally via ``latexmk``, and places the result at</span>
 <span class="sd">        ``outputs/REPORT_{project}_{file_id}_{version}.pdf``.</span>
 <span class="sd">        Updates the ``asset_file`` field in the sidecar note.</span>
 
@@ -3516,7 +3572,7 @@
 
 <span class="sd">        Reads ``\\DocVersion`` via :meth:`_read_doc_version` (from</span>
 <span class="sd">        ``definitions/metadata.tex`` for this branch), compiles via</span>
-<span class="sd">        ``latexmk`` with cleanup, and places the result at</span>
+<span class="sd">        ``latexmk`` (incremental), and places the result at</span>
 <span class="sd">        ``outputs/PREPRINT_{project}_{file_id}_{version}.pdf``.</span>
 <span class="sd">        Updates the ``asset_file`` field in the sidecar note.</span>
 

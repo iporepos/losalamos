@@ -1647,7 +1647,7 @@ copy option for the receipt.</p></li>
 <span class="sig-name descname"><span class="pre">build_invoice</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">file_id</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/losalamos/project.html#Project.build_invoice"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#losalamos.project.Project.build_invoice" title="Link to this definition">#</a></dt>
 <dd><p>Compile a previously created invoice to PDF.</p>
 <p>Reads <code class="docutils literal notranslate"><span class="pre">\DocVersion</span></code> from <code class="docutils literal notranslate"><span class="pre">definitions/project.tex</span></code>, compiles
-via <code class="docutils literal notranslate"><span class="pre">latexmk</span></code> with cleanup, and places the result at
+incrementally via <code class="docutils literal notranslate"><span class="pre">latexmk</span></code>, and places the result at
 <code class="docutils literal notranslate"><span class="pre">admin/invoices/INVOICE_{project}_{file_id}_{version}.pdf</span></code>, next
 to the invoice’s sidecar note.
 Updates the <code class="docutils literal notranslate"><span class="pre">asset_file</span></code> field in the sidecar note.</p>
@@ -1672,7 +1672,7 @@ Updates the <code class="docutils literal notranslate"><span class="pre">asset_f
 <span class="sig-name descname"><span class="pre">build_receipt</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">file_id</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/losalamos/project.html#Project.build_receipt"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#losalamos.project.Project.build_receipt" title="Link to this definition">#</a></dt>
 <dd><p>Compile a previously created receipt to PDF.</p>
 <p>Reads <code class="docutils literal notranslate"><span class="pre">\DocVersion</span></code> from <code class="docutils literal notranslate"><span class="pre">definitions/project.tex</span></code>, compiles
-via <code class="docutils literal notranslate"><span class="pre">latexmk</span></code> with cleanup, and places the result at
+incrementally via <code class="docutils literal notranslate"><span class="pre">latexmk</span></code>, and places the result at
 <code class="docutils literal notranslate"><span class="pre">admin/invoices/RECEIPT_{project}_{file_id}_{version}.pdf</span></code>, next
 to the receipt’s sidecar note.
 Updates the <code class="docutils literal notranslate"><span class="pre">asset_file</span></code> field in the sidecar note.</p>
@@ -1722,7 +1722,7 @@ when present in <code class="docutils literal notranslate"><span class="pre">adm
 <span class="sig-name descname"><span class="pre">build_proposal</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">file_id</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/losalamos/project.html#Project.build_proposal"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#losalamos.project.Project.build_proposal" title="Link to this definition">#</a></dt>
 <dd><p>Compile a previously created proposal to PDF.</p>
 <p>Reads <code class="docutils literal notranslate"><span class="pre">\DocVersion</span></code> from <code class="docutils literal notranslate"><span class="pre">definitions/project.tex</span></code>, compiles
-via <code class="docutils literal notranslate"><span class="pre">latexmk</span></code> with cleanup, and places the result at
+incrementally via <code class="docutils literal notranslate"><span class="pre">latexmk</span></code>, and places the result at
 <code class="docutils literal notranslate"><span class="pre">admin/proposals/PROPOSAL_{project}_{file_id}_{version}.pdf</span></code>.
 Updates the <code class="docutils literal notranslate"><span class="pre">asset_file</span></code> field in the sidecar note.</p>
 <dl class="field-list simple">
@@ -1771,7 +1771,7 @@ when present in <code class="docutils literal notranslate"><span class="pre">adm
 <span class="sig-name descname"><span class="pre">build_report</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">file_id</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/losalamos/project.html#Project.build_report"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#losalamos.project.Project.build_report" title="Link to this definition">#</a></dt>
 <dd><p>Compile a previously created report to PDF.</p>
 <p>Reads <code class="docutils literal notranslate"><span class="pre">\DocVersion</span></code> from <code class="docutils literal notranslate"><span class="pre">definitions/project.tex</span></code>, compiles
-via <code class="docutils literal notranslate"><span class="pre">latexmk</span></code> with cleanup, and places the result at
+incrementally via <code class="docutils literal notranslate"><span class="pre">latexmk</span></code>, and places the result at
 <code class="docutils literal notranslate"><span class="pre">outputs/REPORT_{project}_{file_id}_{version}.pdf</span></code>.
 Updates the <code class="docutils literal notranslate"><span class="pre">asset_file</span></code> field in the sidecar note.</p>
 <dl class="field-list simple">
@@ -1825,7 +1825,7 @@ template is used when unset).</p>
 <dd><p>Compile a previously created preprint to PDF.</p>
 <p>Reads <code class="docutils literal notranslate"><span class="pre">\DocVersion</span></code> via <code class="xref py py-meth docutils literal notranslate"><span class="pre">_read_doc_version()</span></code> (from
 <code class="docutils literal notranslate"><span class="pre">definitions/metadata.tex</span></code> for this branch), compiles via
-<code class="docutils literal notranslate"><span class="pre">latexmk</span></code> with cleanup, and places the result at
+<code class="docutils literal notranslate"><span class="pre">latexmk</span></code> (incremental), and places the result at
 <code class="docutils literal notranslate"><span class="pre">outputs/PREPRINT_{project}_{file_id}_{version}.pdf</span></code>.
 Updates the <code class="docutils literal notranslate"><span class="pre">asset_file</span></code> field in the sidecar note.</p>
 <dl class="field-list simple">
